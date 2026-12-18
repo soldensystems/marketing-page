@@ -34,9 +34,13 @@ const BANNED = [
   [/customer-proven|on the roadmap|>Specified<|>Planned<|>Pre-build<|illustrative/i, "no apologetic copy: never announce what is missing or its build status"],
 ];
 
-test("the home page shows the product frame", () => {
+test("the home page is led by the hero photograph and carries no capping numbers", () => {
   const html = read("index.html");
-  assert.ok(/class="frame"/.test(html), "the hero shows the product frame");
+  assert.match(html, /<section class="hp-hero" id="hero"/, "the hero is the photograph");
+  assert.match(html, /<img src="\/assets\/photos\/viaduct\.jpg"[^>]*\salt="[^"]{20,}"/, "the hero photograph has a real description");
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>")).replace(/<[^>]+>/g, " ");
+  // Founder decision, 18 December 2026: a fixed count or day is a ceiling on what Solden promises.
+  assert.doesNotMatch(main, /\b(16|sixteen) workstreams\b|\bday (5|five)\b|\bfive (working|business) days\b/i, "no fixed workstream count or close day on the home page");
 });
 
 test("every page has exactly one h1, a title, a description and, unless noindex, a canonical", () => {

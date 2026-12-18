@@ -173,10 +173,6 @@ test("every data-* hook site.js queries exists in index.html", () => {
   for (const hook of hooks) {
     assert.match(html, new RegExp(`\\sdata-${hook}(?:[\\s=>/])`), `index.html: no data-${hook} for site.js hook [data-${hook}]`);
   }
-  for (const match of siteJs.matchAll(/\[data-row="([a-z]+)"\]|"(bank|ic|acc|rev|flux|fs|lock)"/g)) {
-    const key = match[1] || match[2];
-    assert.ok(html.includes(`data-row="${key}"`), `index.html: no data-row="${key}" for the demo`);
-  }
   for (const match of siteJs.matchAll(/getElementById\("([^"]+)"\)/g)) {
     assert.ok(ids(html).has(match[1]), `index.html: no id="${match[1]}" for getElementById`);
   }
@@ -184,25 +180,14 @@ test("every data-* hook site.js queries exists in index.html", () => {
   assert.doesNotMatch(html, /data-demo-pause/, "the demo has no pause control, by decision");
 });
 
-test("every progress class the demo can emit has a rule in site.css", () => {
-  // Replay the demo's count changes in source order: reset() runs first, then T[] in sequence.
-  const counts = { done: 0, review: 0, call: 0 };
-  const emitted = new Set();
-  const body = siteJs.slice(siteJs.indexOf("function reset()"));
-  for (const m of body.matchAll(/counts = \{([^}]*)\}|counts\.(done|review|call)\s*=\s*(\d+)|\bkey\(\);/g)) {
-    if (m[0].startsWith("counts = {")) {
-      for (const [, k, v] of m[1].matchAll(/(done|review|call):\s*(\d+)/g)) counts[k] = Number(v);
-    } else if (m[2]) {
-      counts[m[2]] = Number(m[3]);
-    } else {
-      emitted.add(`p-${counts.done}-${counts.review}-${counts.call}`);
-    }
-  }
-  assert.ok(emitted.size >= 8, `the demo emits progress classes (${[...emitted].join(", ")})`);
-  const rules = new Set([...siteCss.matchAll(/\.progress-bar\.(p-\d+-\d+-\d+)/g)].map((m) => m[1]));
-  for (const cls of emitted) {
-    if (cls === "p-0-0-0") continue; // the empty bar is the base state: no segment has flex, the track fills
-    assert.ok(rules.has(cls), `site.css has no .progress-bar.${cls} rule`);
+test("every photograph and product screenshot on the home page exists, is sized and is described", () => {
+  const html = read("index.html");
+  const photos = [...html.matchAll(/<img src="(\/assets\/(?:photos|product)\/[^"]+)"[^>]*>/g)];
+  assert.ok(photos.length >= 8, "the home page carries its photographs");
+  for (const [tag, src] of photos) {
+    assert.ok(fs.existsSync(path.join(root, src)), `${src} is missing`);
+    assert.match(tag, /\swidth="\d+" height="\d+"/, `${src}: width and height, so the page does not jump`);
+    assert.match(tag, /\salt="[^"]{10,}"/, `${src}: described for screen readers`);
   }
 });
 

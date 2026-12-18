@@ -4,6 +4,19 @@ The public site at [soldenai.com](https://soldenai.com). Static HTML, CSS and on
 
 Content follows the marketing site brief (17 September 2026) and the founder-locked language in [`soldensystems/solden`](https://github.com/soldensystems/solden) (`AGENTS.md`, `docs/SOLDEN_FOUNDER_MEMO.md`). `npm test` enforces the language rules and the site's structure on every page.
 
+## Design, December 2026 (branch `redesign/always-running`)
+
+The home page was redesigned on 18 December 2026. This section replaces what the Architecture section below says about the home page, the type and the hero frame; the rest of that section still holds.
+
+- **Message.** Hero headline "The full-stack AI finance department for growing companies."; under it "You hire people, pay accounting firms and buy software to make finance work. Solden does it instead." The founder's line "Solden handles the work. You handle the decisions." heads the four-step section and is not a hero line (his decision, 18 December 2026: it does not sell). Above the form: "Let Solden run your finance department." The vision line stays in the footer.
+- **Structure.** Hero photograph; "It starts with your month-end close." with four photo tiles of unequal width, each carrying one piece of the product; the replay as proof; how the work gets done, four steps on a night photograph; what Solden absorbs as the company grows; the ledger band; the invite form. Home classes start `hp-`.
+- **Every claim shows the product.** A section never explains with a list. It shows one drawn piece of the product (`.hp-ui`) with a short heading and one sentence. The pieces are drawn for the page. Never use screenshots of the controller app here: the founder does not accept that app's design.
+- **No capping numbers.** Founder decision: never a fixed workstream count or close day ("16 workstreams", "day 5") anywhere on the site. A test enforces it on the home page.
+- **Type.** The reader's system typeface (San Francisco, Segoe UI, Roboto), so no font is downloaded; Fraunces italic only for a signature.
+- **Buttons.** The markup still reads `BOOK A CALL` (the tests require it); the stylesheet shows it in sentence case, with no arrow.
+- **Photographs.** British infrastructure plus an old ledger, in `public/assets/photos/`, from Unsplash under its free licence, all given the same treatment in CSS. They are stand-ins: replace any by dropping a file with the same name.
+- **Removed.** The animated close frame, the systems diagram, the comparison table and their script; the vendor logos except the eight the "connects" step shows.
+
 ## Pages
 
 Everything the visitor can fetch lives in `public/`. The server serves that directory and nothing else, so `lib/`, `tests/`, this README and the config files are never public.
