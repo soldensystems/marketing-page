@@ -31,7 +31,7 @@ document.addEventListener("click", (event) => {
     if (!menu.contains(event.target)) menu.open = false;
   }
 });
-// An in-page link (Request an invite) would otherwise leave the menu open over the section it scrolled to.
+// An in-page link (Book a call) would otherwise leave the menu open over the section it scrolled to.
 for (const link of document.querySelectorAll("details.nav-menu nav a")) {
   link.addEventListener("click", () => {
     const menu = link.closest("details");
@@ -268,7 +268,7 @@ for (const [index, form] of [...document.querySelectorAll("[data-contact-form]")
           token = value;
           // Also check age on submit, in case a sleeping tab delayed the expiry callback.
           tokenExpiresAt = Date.now() + 290000;
-          verification("Verification complete. You can request an invite.");
+          verification("Verification complete. You can book a call.");
         },
         "expired-callback": () => {
           if (completed) return;
@@ -361,7 +361,7 @@ for (const [index, form] of [...document.querySelectorAll("[data-contact-form]")
           done.hidden = false;
           done.focus();
         } else {
-          settle(body.message || "Invite requested. We reply within two business days.", false);
+          settle(body.message || "Request sent. We reply within two business days.", false);
         }
         // Analytics must never turn successful delivery into a retry.
         try { track("contact_submitted", { source: data.source }); } catch { /* Optional analytics. */ }
