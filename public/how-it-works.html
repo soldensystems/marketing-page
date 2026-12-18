@@ -25,7 +25,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/assets/site.css?v=2f038243da" />
+  <link rel="stylesheet" href="/assets/site.css?v=9059c23c75" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -53,112 +53,153 @@
 
   <main id="main">
 
-    <section class="section hero" id="top" aria-labelledby="page-title">
+    <section class="hp-page-hero" id="top" aria-labelledby="page-title">
       <div class="wrap">
-        <span class="eyebrow">How it works</span>
         <h1 id="page-title">From read-only to a live close, one stage at a time.</h1>
-        <p class="lede">Written in the order a controller asks about the month-end close: what Solden takes on, what it can touch, when it can write, what you receive, who decides, what controls apply, and what happens when it is wrong.</p>
+        <p class="lede">What Solden can touch and when, what it takes on, what you receive, who decides, the controls, and what happens when something is wrong.</p>
       </div>
     </section>
 
-    <section class="section centre reveal" id="work" aria-labelledby="work-title">
+    <section class="hp-sec" id="stages" aria-labelledby="stages-title">
       <div class="wrap">
-        <span class="eyebrow">01 What Solden takes on</span>
-        <h2 id="work-title">Every workstream of the month-end close. Solden does the work. The judgement stays with you.</h2>
-        <p class="lede">The whole checklist, with the one decision that stays yours marked on each.</p>
-        <div class="reg ws-reg"><h3 class="ws-label"><span class="ws-n">01</span> Reconciliations</h3><div class="mini"><h4>Bank reconciliations</h4><p>Matched by amount, date and reference</p><span class="decide"><span class="decide-k">You decide</span> Timing or break</span></div><div class="mini"><h4>Intercompany</h4><p>Reciprocal balances matched per pair</p><span class="decide"><span class="decide-k">You decide</span> Which side is right</span></div><div class="mini"><h4>Balance sheet</h4><p>Every in-scope account proved</p><span class="decide"><span class="decide-k">You decide</span> Stale items</span></div><div class="mini"><h4>Payments and processors</h4><p>Payouts, fees and refunds tied to the ledger</p><span class="decide"><span class="decide-k">You decide</span> Unmatched payouts</span></div><h3 class="ws-label"><span class="ws-n">02</span> Subledgers</h3><div class="mini"><h4>Accounts receivable</h4><p>Aged, cash applied, provision computed</p><span class="decide"><span class="decide-k">You decide</span> Provisions, write-offs</span></div><div class="mini"><h4>Accounts payable</h4><p>Aged, accrued, duplicates flagged</p><span class="decide"><span class="decide-k">You decide</span> Estimates without a PO</span></div><div class="mini"><h4>Fixed assets</h4><p>Depreciation run, register tied to the GL</p><span class="decide"><span class="decide-k">You decide</span> Capitalise or expense</span></div><div class="mini"><h4>Payroll</h4><p>Payroll run tied to the GL by cost centre</p><span class="decide"><span class="decide-k">You decide</span> One-off payments</span></div><h3 class="ws-label"><span class="ws-n">03</span> Journals and schedules</h3><div class="mini"><h4>Accruals and prepaids</h4><p>Schedules run, each tied to its source</p><span class="decide"><span class="decide-k">You decide</span> New accruals</span></div><div class="mini"><h4>FX revaluation</h4><p>Revalued at period end, movement explained</p><span class="decide"><span class="decide-k">You decide</span> Rate disputes</span></div><div class="mini"><h4>Tax provisions</h4><p>VAT, sales tax and income tax per policy</p><span class="decide"><span class="decide-k">You decide</span> Tax positions and filings</span></div><div class="mini"><h4>Revenue review</h4><p>Tied to billings, contracts and delivery</p><span class="decide"><span class="decide-k">You decide</span> Recognition timing</span></div><h3 class="ws-label"><span class="ws-n">04</span> Reporting and attestation</h3><div class="mini"><h4>Flux and variance</h4><p>Every line against prior period and budget</p><span class="decide"><span class="decide-k">You decide</span> Commentary</span></div><div class="mini"><h4>Eliminations</h4><p>Generated from reconciled balances</p><span class="decide"><span class="decide-k">You decide</span> Disputed items</span></div><div class="mini"><h4>Financial statements</h4><p>Assembled, and verified to articulate</p><span class="decide"><span class="decide-k">You decide</span> Disclosures</span></div><div class="mini"><h4>Attest and lock</h4><p>Completeness verified, pack assembled</p><span class="decide"><span class="decide-k">You decide</span> The attestation itself</span></div></div>
-      </div>
-    </section>
-
-    <section class="section centre reveal" id="stages" aria-labelledby="stages-title">
-      <div class="wrap">
-        <span class="eyebrow">02 What Solden can touch, and when it can write</span>
-        <h2 id="stages-title">Five stages. Four of them write nothing.</h2>
-        <p class="lede">Your past closes are the benchmark. Solden reproduces them before it works on a live period.</p>
-        <ol class="reg stages">
-          <li><span class="tag">Writes: none</span><h3>Connect</h3><p>Read-only, least-privilege, every scope shown at grant time. In your ERP, a dedicated integration role with only the permissions you approve.</p></li>
-          <li><span class="tag">Writes: none</span><h3>Map the work</h3><p>Your checklist, thresholds, templates and approvers, encoded once and versioned with actor and time.</p></li>
-          <li><span class="tag">Writes: none</span><h3>Replay history</h3><p>A close you have already done, run in isolation on Solden's operating ledger and set beside what you reported.</p></li>
-          <li><span class="tag">Writes: none</span><h3>Shadow mode</h3><p>Solden closes the current period alongside your team, still read-only, and records how much of your time its close needs.</p></li>
-          <li class="live"><span class="tag tag-solden">Writes: journals</span><h3>Live</h3><p>Only after you sign the write activation. Every post passes through review first and is read back from the ERP.</p></li>
-        </ol>
-        <div class="reg card-grid-2 test-grid">
-          <div class="card">
-            <span class="panel-k">The buying test</span>
-            <h3>One past close, run again.</h3>
-            <p class="sub">Agree the entity, the period, the scope and the deliverables. Solden runs that close on its operating ledger, never your books, and sets its result beside what you reported. You judge it: the test passes when coverage, accuracy and exceptions match what you reported, or every difference is explained with evidence.</p>
-          </div>
-          <div class="card">
-            <span class="panel-k">What replay does not prove</span>
-            <h3>A messy live period.</h3>
-            <p class="sub">An ERP outage mid-close, or a chart of accounts changed on day two. Shadow mode tests Solden against those on a live period, and a written fallback procedure covers a close that stops halfway.</p>
-          </div>
+        <div class="hp-head">
+          <h2 id="stages-title">Every stage but the last writes nothing.</h2>
+          <p>Your past closes are the benchmark. Solden reproduces them before it works on a live period.</p>
         </div>
-      </div>
-    </section>
-
-    <section class="section reveal" id="pack" aria-labelledby="pack-title">
-      <div class="wrap split">
-        <div class="body-col">
-          <span class="eyebrow">03 What you receive</span>
-          <h2 id="pack-title">A close pack, not a dashboard.</h2>
-          <p class="lede">You receive the finished close and everything needed to trust it. Attestation is refused while evidence is missing or an exception is open. Once locked, the pack cannot be changed, and it exports as one bundle for your auditors.</p>
+        <div class="hp-stages">
+          <article class="hp-stage"><p class="hp-state">Writes nothing</p><h3>Connect</h3><p>Read-only and least-privilege, with every scope shown before you grant it. In your ERP, a dedicated role with only the permissions you approve.</p></article>
+          <article class="hp-stage"><p class="hp-state">Writes nothing</p><h3>Map the work</h3><p>Your checklist, thresholds, templates and approvers, encoded once and versioned with who changed what and when.</p></article>
+          <article class="hp-stage"><p class="hp-state">Writes nothing</p><h3>Replay history</h3><p>A close you have already done, run in isolation on Solden's own ledger and set beside what you reported.</p></article>
+          <article class="hp-stage"><p class="hp-state">Writes nothing</p><h3>Shadow mode</h3><p>Solden closes the current period alongside your team, still read-only, and records how much of your time its close needs.</p></article>
+          <article class="hp-stage"><p class="hp-state hp-state-amber">Writes journals</p><h3>Live</h3><p>Only after you sign the write activation. Every post passes through review first and is read back from the ERP.</p></article>
         </div>
-        <div>
-          <div class="sheet">
-            <p class="sheet-head">Close pack · April 2026 · Locked</p>
-            <ul class="sheet-list">
-              <li><h3>Work product</h3><p>The financial statements, articulated and tied to every workstream.</p></li>
-              <li><h3>Completeness checklist</h3><p>What done meant for this period, each item checked.</p></li>
-              <li><h3>Evidence index</h3><p>Every figure mapped to its source, navigable from any number.</p></li>
-              <li><h3>Exception log</h3><p>Every exception with proposal, resolution, decider and time.</p></li>
-              <li><h3>Attestation trail</h3><p>Who reviewed and decided what, with the policy version each approval was judged under.</p></li>
-              <li><h3>Source log</h3><p>For every record: the system it came from, what produced it, when, and which version.</p></li>
-            </ul>
-            <div class="sheet-sig">
-              <div class="sheet-sig-row"><span class="label">Prepared by</span><span class="tag tag-solden">Solden</span></div>
-              <div class="sheet-sig-row"><span class="label">Reviewed by</span><span class="tag">Solden reviewer</span></div>
-              <div class="sheet-sig-row"><span class="label">Attested by</span><span class="sigline">Your controller</span></div>
+        <div class="hp-proof-grid hp-replay">
+          <div>
+            <h3>The test: one past close, run again.</h3>
+            <p>Agree the entity, the period, the scope and the deliverables. Solden runs that close on its own ledger, never your books, and sets its result beside what you reported. It passes when coverage, accuracy and exceptions match, or every difference is explained with evidence.</p>
+            <h3>What a replay does not prove.</h3>
+            <p>A messy live period: an ERP outage mid-close, or a chart of accounts changed on day two. Shadow mode tests Solden against those, and a written fallback procedure covers a close that stops halfway.</p>
+          </div>
+          <div class="hp-proof-panel">
+            <div class="hp-ui" aria-hidden="true">
+              <p class="hp-cmp hp-cmp-head"><b>A month you closed</b><span>You reported</span><span>Solden's replay</span></p>
+              <p class="hp-cmp"><span>Cash</span><b>1,741,902.66</b><b>1,741,902.66</b></p>
+              <p class="hp-cmp"><span>Trade receivables</span><b>612,480.00</b><b>612,480.00</b></p>
+              <p class="hp-cmp"><span>Fixed assets</span><b>284,150.00</b><b>284,150.00</b></p>
+              <p class="hp-cmp hp-cmp-diff"><span>Accrued liabilities</span><b>88,975.00</b><b>93,225.00</b></p>
+              <p class="hp-cmp-note">4,250.00 apart: a bill booked in the wrong month. The bill is attached.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section centre reveal" id="who-decides" aria-labelledby="decides-title">
+    <section class="hp-bands" id="work" aria-labelledby="work-title">
       <div class="wrap">
-        <span class="eyebrow">04 Who decides</span>
-        <h2 id="decides-title">What stays yours, by design.</h2>
-        <p class="lede">Solden goes ahead without you only on routine, reversible work within your policy and below your threshold, and its accountants still review it. Everything else arrives as a judgement call for a named person on your approval matrix: what happened, what Solden proposes, why it needs you, and the evidence.</p>
-        <div class="reg mini-grid mini-grid-3"><div class="mini"><h3>Posting a material journal</h3><p><span class="mini-k">Solden brings</span>The draft entry, evidence on every line, the policy version it was judged under.</p><span class="decide"><span class="decide-k">Controller decides</span></span></div><div class="mini"><h3>Revenue recognition</h3><p><span class="mini-k">Solden brings</span>The contract, the billing and the question.</p><span class="decide"><span class="decide-k">Controller decides</span></span></div><div class="mini"><h3>Write-offs and provisions</h3><p><span class="mini-k">Solden brings</span>The aged balance and a proposed treatment.</p><span class="decide"><span class="decide-k">CFO decides</span></span></div><div class="mini"><h3>Accounting policy changes</h3><p><span class="mini-k">Solden brings</span>The encoded policy and every version of it.</p><span class="decide"><span class="decide-k">CFO decides</span></span></div><div class="mini"><h3>Money, payroll, filings</h3><p><span class="mini-k">Solden brings</span>The reconciled figures and their support. Solden never moves money, approves payroll or files a return.</p><span class="decide"><span class="decide-k">CFO decides</span></span></div><div class="mini"><h3>Attesting and locking</h3><p><span class="mini-k">Solden brings</span>The complete pack, with nothing missing.</p><span class="decide"><span class="decide-k">Controller decides</span></span></div></div>
+        <div class="hp-head">
+          <h2 id="work-title">Solden does the work of the close. The judgement stays with you.</h2>
+          <p>Every workstream on your checklist, each with the one decision that stays yours.</p>
+        </div>
+        <div class="hp-band hp-band-board">
+          <img src="/assets/photos/forth.jpg" width="1400" height="968" alt="The Forth Bridge at sunset, seen from above the water" loading="lazy" />
+          <div class="hp-board" aria-hidden="true">
+            <div class="hp-ui"><p class="hp-ui-head"><b>Reconciliations</b></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Bank<small>Matched by amount, date and reference</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Intercompany<small>Reciprocal balances matched per pair</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Balance sheet<small>Every in-scope account proved</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Payments and processors<small>Payouts, fees and refunds tied to the ledger</small></span></p></div>
+            <div class="hp-ui"><p class="hp-ui-head"><b>Subledgers</b></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Receivables<small>Aged, cash applied, provision computed</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Payables<small>Aged, accrued, duplicates flagged</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Fixed assets<small>Depreciation run, register tied to the ledger</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Payroll<small>Payroll run tied to the ledger by cost centre</small></span></p></div>
+            <div class="hp-ui"><p class="hp-ui-head"><b>Journals and schedules</b></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Accruals and prepaids<small>Schedules run, each tied to its source</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>FX revaluation<small>Revalued at period end, movement explained</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Tax provisions<small>VAT, sales tax and income tax per policy</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Revenue review<small>Tied to billings, contracts and delivery</small></span></p></div>
+            <div class="hp-ui"><p class="hp-ui-head"><b>Reporting</b></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Variance analysis<small>Every line against prior period and budget</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Eliminations<small>Generated from reconciled balances</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Financial statements<small>Assembled, and verified to articulate</small></span></p><p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Sign and lock<small>Completeness verified, pack assembled</small></span></p></div>
+          </div>
+        </div>
+        <ul class="hp-sr-list sr-only">
+          <li>Reconciliations: bank, intercompany, balance sheet, payments and processors.</li>
+          <li>Subledgers: receivables, payables, fixed assets, payroll.</li>
+          <li>Journals and schedules: accruals and prepaids, FX revaluation, tax provisions, revenue review.</li>
+          <li>Reporting: variance analysis, eliminations, financial statements, sign and lock.</li>
+        </ul>
       </div>
     </section>
 
-    <section class="section centre reveal" id="controls" aria-labelledby="controls-title">
+    <section class="hp-sec" id="pack" aria-labelledby="pack-title">
+      <div class="wrap hp-proof-grid">
+        <div class="hp-copy">
+          <h2 id="pack-title">A close pack, not a dashboard.</h2>
+          <p>You receive the finished close and everything needed to trust it. It cannot be signed while evidence is missing or an exception is open. Once locked, the pack cannot be changed, and it exports as one bundle for your auditors.</p>
+        </div>
+        <div class="hp-tile-photo">
+          <img src="/assets/photos/lamp.jpg" width="1400" height="922" alt="A fountain pen on paper under warm lamplight" loading="lazy" />
+          <div class="hp-ui hp-ui-wide" aria-hidden="true">
+            <p class="hp-ui-head"><b>Close pack</b><span class="hp-state">Locked</span></p>
+            <p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Work product<small>The financial statements, tied to every workstream</small></span></p>
+            <p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Evidence index<small>Every figure mapped to its source</small></span></p>
+            <p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Exception log<small>Each exception with its proposal, decider and time</small></span></p>
+            <p class="hp-check"><i><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1.8 5.3 4 7.4 8.2 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Sign-off trail<small>Who reviewed and decided what, under which policy</small></span></p>
+            <p class="hp-signed"><span><small>Signed by your controller</small><em>H. Whitmore</em></span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="hp-sec" id="who-decides" aria-labelledby="decides-title">
+      <div class="wrap hp-proof-grid hp-flip">
+        <div class="hp-tile-photo">
+          <img src="/assets/photos/hands.jpg" width="1400" height="1052" alt="Hands signing a printed form, in black and white" loading="lazy" />
+          <div class="hp-ui hp-ui-wide" aria-hidden="true">
+            <p class="hp-ui-head"><b>Solden brings it. You decide it.</b></p>
+            <p class="hp-line"><span>Posting a material journal</span><b>Controller</b></p><p class="hp-line"><span>Revenue recognition</span><b>Controller</b></p><p class="hp-line"><span>Write-offs and provisions</span><b>CFO</b></p><p class="hp-line"><span>Accounting policy changes</span><b>CFO</b></p><p class="hp-line"><span>Money, payroll and filings</span><b>CFO</b></p><p class="hp-line"><span>Signing and locking the close</span><b>Controller</b></p>
+          </div>
+        </div>
+        <div class="hp-copy">
+          <h2 id="decides-title">What stays yours, by design.</h2>
+          <p>Solden goes ahead without you only on routine, reversible work within your policy and below your threshold, and its accountants still review it. Everything else arrives as a decision for a named person on your approval matrix: what happened, what Solden proposes, why it needs you, and the evidence.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="hp-sec" id="controls" aria-labelledby="controls-title">
       <div class="wrap" id="security">
-        <span class="eyebrow">05 Controls</span>
-        <h2 id="controls-title">The controls register your security review will ask for.</h2>
-        <p class="lede">Every control is designed and written down before any connection is made. The last one is yours to keep.</p>
-        <div class="reg mini-grid mini-grid-3"><div class="mini"><h3>Read-only until you activate writes</h3><p>A separate write activation you sign, logged with actor and time.</p></div><div class="mini"><h3>Review gates every action</h3><p>Nothing posts to your ERP or locks without passing through it.</p></div><div class="mini"><h3>Nothing overwritten</h3><p>Policies, mappings, journals and source records are versioned. Nothing is edited in place.</p></div><div class="mini"><h3>Dirty data quarantined</h3><p>Source data that fails mapping becomes an exception, never silently coerced.</p></div><div class="mini"><h3>Degrades openly</h3><p>Throttled APIs, partial data and failed extractions are visible, never silent.</p></div><div class="mini"><h3>Credentials in a vault</h3><p>Never in application databases. Encryption in transit and at rest.</p></div><div class="mini"><h3>Each customer's data kept apart</h3><p>One customer's data can never be reached from another customer's account.</p></div><div class="mini"><h3>SSO and MFA</h3><p>Google Workspace or SAML. MFA enforced for every role.</p></div><div class="mini"><h3>No training on your data</h3><p>Your ledger, documents and decisions never train a model, ours or a vendor's.</p></div><div class="mini"><h3>Who at Solden can see it</h3><p>The reviewers named to your account. Every view is logged and visible to you.</p></div><div class="mini"><h3>Security review</h3><p>We complete your security questionnaire and share the controls register before you connect anything.</p></div><div class="mini mini-yours"><h3>Statutory responsibility</h3><p>Solden is not an auditor, a bank or a statutory signatory. That stays with you.</p><span class="tag mini-tag">Yours</span></div></div>
+        <div class="hp-head">
+          <h2 id="controls-title">The controls your security review will ask for.</h2>
+          <p>Every control is designed and written down before any connection is made.</p>
+        </div>
+        <div class="hp-defs">
+          <div><h3>Read-only until you activate writes</h3><p>A separate write activation you sign, logged with who and when.</p></div>
+          <div><h3>Review gates every action</h3><p>Nothing posts to your ERP or locks without passing through it.</p></div>
+          <div><h3>Nothing overwritten</h3><p>Policies, mappings, journals and source records are versioned. Nothing is edited in place.</p></div>
+          <div><h3>Bad data set aside</h3><p>Source data that fails mapping becomes an exception, never silently forced through.</p></div>
+          <div><h3>Problems shown openly</h3><p>Throttled connections, partial data and failed extractions are visible, never silent.</p></div>
+          <div><h3>Credentials in a vault</h3><p>Never in application databases. Encrypted in transit and at rest.</p></div>
+          <div><h3>Each customer's data kept apart</h3><p>One customer's data can never be reached from another customer's account.</p></div>
+          <div><h3>Single sign-on and two-step sign-in</h3><p>Google Workspace or SAML, with two-step sign-in enforced for every role.</p></div>
+          <div><h3>No training on your data</h3><p>Your ledger, documents and decisions never train a model, ours or a vendor's.</p></div>
+          <div><h3>Who at Solden can see it</h3><p>The reviewers named to your account. Every view is logged and visible to you.</p></div>
+          <div><h3>Security review</h3><p>We complete your security questionnaire and share the controls register before you connect anything.</p></div>
+          <div><h3>Statutory responsibility stays yours</h3><p>Solden is not an auditor, a bank or a statutory signatory.</p></div>
+        </div>
       </div>
     </section>
 
-    <section class="section centre reveal" id="when-wrong" aria-labelledby="wrong-title">
+    <section class="hp-how hp-wrong" id="when-wrong" aria-labelledby="wrong-title">
+      <img src="/assets/photos/night.jpg" width="2200" height="1466" alt="A stone viaduct at night under a sky full of stars" loading="lazy" />
       <div class="wrap">
-        <span class="eyebrow">06 What happens when it is wrong</span>
-        <h2 id="wrong-title">Every task ends checked and complete, or blocked with a name and a date.</h2>
-        <p class="lede">Nothing is left half-done. A blocker says what is wrong, who must act and by when.</p>
-        <div class="reg mini-grid mini-grid-3"><div class="mini"><h3>A break</h3><p>Unmatched items, missing support, threshold breaches and duplicates surface as exceptions with a proposal. Never a silent failure.</p></div><div class="mini"><h3>A challenge</h3><p>Your controller can challenge any step in any evidence trail. It routes back as an exception with their note attached.</p></div><div class="mini"><h3>An adjustment</h3><p>Adjustments create new versions. The original, the change, the reason and the actor are all preserved.</p></div><div class="mini"><h3>A failed run</h3><p>The close resumes from the last completed workstream, and the pack records what was run again and why.</p></div><div class="mini"><h3>An input outstanding on your side</h3><p>The close cannot be verified while your inputs are outstanding. The pack records whose input each delay waited on.</p></div><div class="mini"><h3>An error caused by Solden</h3><p>Re-performed and re-reviewed, a corrected pack version issued, and the cause recorded in the exception log.</p></div></div>
-        <p class="cycle-tail"><a class="link" href="/about#order">Where Solden goes after the close</a></p>
+        <div class="hp-head">
+          <h2 id="wrong-title">Every task ends checked and complete, or blocked with a name and a date.</h2>
+          <p>Nothing is left half-done. A blocker says what is wrong, who must act and by when.</p>
+        </div>
+        <div class="hp-defs hp-defs-dark">
+          <div><h3>A break</h3><p>Unmatched items, missing support, threshold breaches and duplicates surface as exceptions with a proposal. Never a silent failure.</p></div>
+          <div><h3>A challenge</h3><p>Your controller can challenge any step in any evidence trail. It comes back as an exception with their note attached.</p></div>
+          <div><h3>An adjustment</h3><p>Adjustments create new versions. The original, the change, the reason and who made it are all kept.</p></div>
+          <div><h3>A failed run</h3><p>The close resumes from the last completed workstream, and the pack records what was run again and why.</p></div>
+          <div><h3>An input outstanding on your side</h3><p>The close cannot be verified while your inputs are outstanding. The pack records whose input each delay waited on.</p></div>
+          <div><h3>An error caused by Solden</h3><p>Done again and reviewed again, a corrected pack issued, and the cause recorded in the exception log.</p></div>
+        </div>
       </div>
     </section>
 
-    <section class="section-tight" id="contact" aria-labelledby="contact-title">
+    <section class="section-tight hp-invite" id="contact" aria-labelledby="contact-title">
       <div class="wrap wrap-wide">
         <div class="dark-block reveal">
           <div>
-            <span class="eyebrow">Request an invite</span>
-            <h2 id="contact-title">Start with your close.</h2>
+            <h2 id="contact-title">Run your next close on Solden.</h2>
             <p class="lede">If your close has outgrown your finance team, tell us how it runs today. It starts with a replay.</p>
             <p>We are starting with UK companies.</p>
             <ul class="check mt-6">
@@ -227,7 +268,7 @@
     </div>
   </footer>
 
-  <script src="/assets/site.js?v=2f038243da" defer></script>
+  <script src="/assets/site.js?v=9059c23c75" defer></script>
   <script defer src="https://cloud.umami.is/script.js" data-website-id="99baca41-1d1e-4286-8ea0-66d90959767c" data-domains="soldenai.com"></script>
 </body>
 </html>
