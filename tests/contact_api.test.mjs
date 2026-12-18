@@ -63,7 +63,7 @@ test("verified submission reserves durable admission before sending both keyed e
   assert.deepEqual(team.payload.to, ["founders@example.com"]);
   assert.equal(team.payload.reply_to, "ada@example.com");
   assert.match(team.payload.text, /four entities/);
-  assert.equal(team.payload.subject, "Invite request: Analytical Engines Ltd");
+  assert.equal(team.payload.subject, "Call request: Analytical Engines Ltd");
   assert.match(team.headers["Idempotency-Key"], /^contact-team\//);
   assert.match(confirmation.headers["Idempotency-Key"], /^contact-confirmation\//);
   assert.notEqual(team.headers["Idempotency-Key"], confirmation.headers["Idempotency-Key"]);
