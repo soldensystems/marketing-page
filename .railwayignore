@@ -1,0 +1,6 @@
+node_modules
+dist
+.parts
+.data
+.DS_Store
+.gstack/

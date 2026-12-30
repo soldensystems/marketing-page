@@ -1,6 +1,7 @@
-node_modules/
-.env
-.env.*
-.vercel/
+node_modules
+dist
+.parts
+.data
 .DS_Store
-*.log
+.gstack/
+node_modules

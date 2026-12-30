@@ -1,20 +1,19 @@
 {
-  "name": "solden-marketing-page",
-  "version": "2.0.0",
+  "name": "solden-site",
+  "version": "1.0.0",
   "private": true,
-  "description": "Marketing site for soldenai.com. Static pages served by a small Node server with one contact handler.",
+  "description": "Solden's website: two pages, a sign-up that saves, and a private list of who signed up.",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
+    "build": "node build.mjs",
     "start": "node server.js",
-    "dev": "node --watch server.js",
-    "stamp": "node scripts/stamp.mjs",
-    "test": "node --test"
+    "dev": "node build.mjs && DATA_DIR=.data LIST_KEY=local node server.js",
+    "test": "node build.mjs && node --test"
   },
   "dependencies": {
-    "express": "^4.22.2",
-    "pg": "^8.13.1"
+    "esbuild": "0.28.2"
   }
 }

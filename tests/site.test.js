@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { after, before, test } from "node:test";
+import { createSite } from "../server.js";
+
+let dir, site, base;
+const start = async (more = {}) => {
+  const s = await createSite({ dataDir: dir, listKey: "open sesame", siteUrl: "https://example.test", ...more });
+  await new Promise((r) => s.server.listen(0, "127.0.0.1", r));
+  return s;
+};
+const post = (p, body, headers = {}) => fetch(base + p, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/json", Accept: "application/json", ...headers }, body: JSON.stringify(body) });
+const form = (p, body, headers = {}) => fetch(base + p, { method: "POST", redirect: "manual", headers: { Accept: "text/html", ...headers }, body: new URLSearchParams(body) });
+const saved = async () => JSON.parse(await readFile(path.join(dir, "signups.json"), "utf8"));
+
+before(async () => {
+  dir = await mkdtemp(path.join(os.tmpdir(), "solden-"));
+  site = await start();
+  base = `http://127.0.0.1:${site.server.address().port}`;
+});
+after(async () => {
+  site.server.closeAllConnections();
+  site.server.close();
+  await rm(dir, { recursive: true, force: true });
+});
+
+test("the page arrives finished, fills in its own address, and stays out of search", async () => {
+  const r = await fetch(base + "/"), html = await r.text();
+  assert.equal(r.status, 200);
+  assert.match(html, /<h1[^>]*>Financial services for AI agents</);
+  for (const said of [/rules set by its owner/, /It can prove who it is/, /Agree what done means before any money moves/, /Solden never keeps your money/]) assert.match(html, said);
+  assert.match(html, /https:\/\/example\.test\/og\.png/);
+  assert.doesNotMatch(html, /__SITE__|\{\{|googleapis|undefined|onsubmit|href="#"/);
+  assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.match(r.headers.get("content-security-policy"), /script-src 'self'/);
+});
+test("the pages this address had before, and www, lead to the page", async () => {
+  for (const p of ["/how-it-works", "/security/", "/terms.html", "/product"]) {
+    const r = await fetch(base + p, { redirect: "manual" });
+    assert.deepEqual([p, r.status, r.headers.get("location")], [p, 302, "/"]);
+  }
+  const { port } = site.server.address();
+  const seen = await new Promise((done, no) => http.get({ port, host: "127.0.0.1", path: "/privacy?a=1", headers: { Host: "www.example.test" } }, (r) => { r.resume(); done([r.statusCode, r.headers.location]); }).on("error", no));
+  assert.deepEqual(seen, [302, "https://example.test/privacy?a=1"]);
+  assert.equal((await fetch(base + "/aboutus")).status, 404);
+});
+test("the about page has its own address, and the old spellings lead to it", async () => {
+  const r = await fetch(base + "/about"), html = await r.text();
+  assert.equal(r.status, 200);
+  assert.match(html, /Every deal has two sides/);
+  assert.match(html, /https:\/\/example\.test\/about/);
+  assert.doesNotMatch(html, /__SITE__/);
+  for (const p of ["/about/", "/about.html"]) assert.equal((await fetch(base + p, { redirect: "manual" })).headers.get("location"), "/about");
+});
+test("no two things on a page share a name, so every link lands", async () => {
+  for (const p of ["/", "/about"]) {
+    const html = await (await fetch(base + p)).text(), ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+    for (const [, to] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(to), `${p} has nothing called ${to}`);
+  }
+});
+test("every file the pages ask for exists", async () => {
+  const css = (await readdir("dist")).filter((f) => f.endsWith(".css")), sheets = (await Promise.all(css.map(async (f) => (await fetch(base + "/" + f)).text()))).join("");
+  const html = (await Promise.all(["/", "/about", "/privacy", "/thanks", "/nope"].map(async (p) => (await fetch(base + p)).text()))).join("");
+  assert.equal((await fetch(base + "/favicon.ico")).headers.get("content-type"), "image/x-icon");
+  const asked = new Set([...html.matchAll(/(?:href|src|srcset)="(\/[^"#]*)/g), ...sheets.matchAll(/url\("?(\/[^")]+)/g)].map((m) => m[1]));
+  assert.ok(asked.size > 20);
+  for (const u of asked) assert.equal((await fetch(base + u)).status, 200, u);
+  for (const id of ["identity", "accounts", "payments", "orders", "controls", "developers", "price", "join"]) assert.ok(html.includes(`id="${id}"`), id);
+  assert.equal((await fetch(base + "/og.png")).headers.get("content-type"), "image/png");
+  const picture = await fetch(base + [...asked].find((u) => u.endsWith(".webp")));
+  assert.equal(picture.headers.get("content-type"), "image/webp");
+  assert.match(picture.headers.get("cache-control"), /immutable/);
+});
+test("a sign-up is saved with its answers, once", async () => {
+  const a = await (await post("/join", { email: " Ana@Example.com ", place: "top" })).json();
+  assert.equal(a.ok, true);
+  assert.equal((await (await post("/join/answer", { token: a.token, agents: "2-10" })).json()).ok, true);
+  await post("/join/answer", { token: a.token, price: "yes" });
+  await post("/join/answer", { token: a.token, price: "no", agents: "lots" });
+  await post("/join", { email: "ana@example.com" });
+  const { people } = await saved();
+  assert.equal(people.length, 1);
+  assert.deepEqual([people[0].email, people[0].agents, people[0].price], ["ana@example.com", "2-10", "yes"]);
+});
+test("twenty sign-ups at once all survive", async () => {
+  await Promise.all(Array.from({ length: 20 }, (_, i) => site.signups.add(`p${i}@example.com`, "bottom")));
+  assert.equal((await saved()).people.length, 21);
+  assert.deepEqual((await readdir(dir)).filter((f) => f.endsWith(".tmp")), []);
+});
+test("bad addresses, bots, other sites and huge bodies are turned away", async () => {
+  for (const email of ["", "nope", "a@b", "a b@c.com", '"<x>"@c.com', { a: 1 }]) assert.equal((await post("/join", { email })).status, 422);
+  assert.equal((await post("/join", { email: "bot@example.com", website: "x" })).status, 200);
+  assert.equal((await post("/join", { email: "x@example.com" }, { Origin: "https://evil.test" })).status, 403);
+  assert.equal((await post("/join", { email: "x".repeat(20000) })).status, 400);
+  assert.equal((await fetch(base + "/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: "null" })).status, 400);
+  assert.ok(!(await saved()).people.some((p) => /bot@|x@example/.test(p.email)));
+});
+test("without scripts the form still works", async () => {
+  const r = await form("/join", { email: "plain@example.com", place: "bottom", website: "" });
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get("location"), "/thanks");
+  assert.ok((await saved()).people.some((p) => p.email === "plain@example.com"));
+});
+test("the list needs the password, and the cookie can't be made up", async () => {
+  assert.doesNotMatch(await (await fetch(base + "/list")).text(), /ana@/);
+  assert.equal((await fetch(base + "/list.csv", { redirect: "manual" })).status, 303);
+  assert.equal((await form("/list", { key: "wrong" })).status, 401);
+  const until = Date.now() + 1e9;
+  assert.doesNotMatch(await (await fetch(base + "/list", { headers: { Cookie: `list=${until}.${"a".repeat(43)}` } })).text(), /ana@/);
+  const cookie = (await form("/list", { key: "open sesame" })).headers.get("set-cookie");
+  assert.match(cookie, /HttpOnly; SameSite=Strict/);
+  const page = await (await fetch(base + "/list", { headers: { Cookie: cookie.split(";")[0] } })).text();
+  assert.match(page, /ana@example\.com/);
+  assert.match(page, /2 to 10/);
+  const csv = await fetch(base + "/list.csv", { headers: { Cookie: cookie.split(";")[0] } });
+  assert.match(await csv.text(), /"ana@example\.com","2 to 10","Yes"/);
+  assert.equal(csv.headers.get("cache-control"), "no-store");
+});
+test("formulas in the download are made harmless", async () => {
+  await site.signups.add("=cmd@example.com", "top");
+  const cookie = (await form("/list", { key: "open sesame" })).headers.get("set-cookie").split(";")[0];
+  assert.match(await (await fetch(base + "/list.csv", { headers: { Cookie: cookie } })).text(), /"'=cmd@example\.com"/);
+});
+test("people can take themselves off, and only themselves", async () => {
+  const count = (await saved()).people.length;
+  assert.equal((await form("/remove", { email: "PLAIN@example.com" })).headers.get("location"), "/removed");
+  const { people } = await saved();
+  assert.equal(people.length, count - 1);
+  assert.ok(!people.some((p) => p.email === "plain@example.com"));
+});
+test("a message reaches the list, shows as plain text, and goes when the address goes", async () => {
+  assert.equal((await form("/write", { email: "Esi@example.com", message: "<script>alert(1)</script> Can I see my details?", website: "" })).headers.get("location"), "/sent");
+  for (const bad of [{ email: "nope", message: "hi" }, { email: "esi@example.com", message: "  " }]) assert.equal((await form("/write", bad)).headers.get("location"), "/problem");
+  const cookie = (await form("/list", { key: "open sesame" })).headers.get("set-cookie").split(";")[0];
+  const page = await (await fetch(base + "/list", { headers: { Cookie: cookie } })).text();
+  assert.match(page, /esi@example\.com/);
+  assert.match(page, /Can I see my details\?/);
+  assert.doesNotMatch(page, /<script>/);
+  await form("/remove", { email: "esi@example.com" });
+  assert.equal((await saved()).messages.length, 0);
+});
+test("a list saved before messages existed still opens", async () => {
+  const old = await mkdtemp(path.join(os.tmpdir(), "solden-"));
+  await writeFile(path.join(old, "signups.json"), JSON.stringify({ people: [{ id: "a", email: "old@example.com", at: "2026-12-13T00:00:00.000Z" }], visits: {} }));
+  const s = await createSite({ dataDir: old });
+  assert.equal(s.signups.people().length, 1);
+  assert.deepEqual(s.signups.messages(), []);
+  s.server.emit("close");
+  await rm(old, { recursive: true });
+});
+test("visits count people, not bots or the owner", async () => {
+  const n = site.signups.visits(), as = (ua, more = {}) => fetch(base + "/", { headers: { "User-Agent": ua, ...more } });
+  await as("Mozilla/5.0 (iPhone)");
+  await as("WhatsApp/2.2");
+  await as("Googlebot/2.1");
+  assert.equal(site.signups.visits(), n + 1);
+});
+test("nothing outside the site is served", async () => {
+  for (const p of ["/../package.json", "/%2e%2e/server.js", "/.parts/Landing.js", "/signups.json", "/fonts/../../server.js", "/%", "/index.html", "/nope"]) assert.equal((await fetch(base + p)).status, 404, p);
+});
+test("a broken list stops the server instead of being wiped", async () => {
+  const bad = await mkdtemp(path.join(os.tmpdir(), "solden-"));
+  await writeFile(path.join(bad, "signups.json"), "{half");
+  await assert.rejects(createSite({ dataDir: bad }));
+  assert.equal(await readFile(path.join(bad, "signups.json"), "utf8"), "{half");
+  await rm(bad, { recursive: true });
+});
+test("sign-ups from one place are limited", async () => {
+  let last;
+  for (let i = 0; i < 12; i++) last = await post("/join", { email: `many${i}@example.com` });
+  assert.equal(last.status, 429);
+});
+test("both footers link to Solden elsewhere, and hand five AIs the whole question", async () => {
+  for (const p of ["/", "/about"]) {
+    const foot = (await (await fetch(base + p)).text()).split("<footer")[1], out = [...foot.matchAll(/<a href="(https:[^"]+)"([^>]*)>/g)];
+    assert.equal(out.length, 7, p);
+    for (const [, , rest] of out) assert.match(rest, /target="_blank" rel="noopener noreferrer" title="[^"]+" aria-label="[^"]+"/);
+    const asked = out.map(([, to]) => new URL(to.replaceAll("&amp;", "&")).searchParams.get("q")).filter(Boolean);
+    assert.equal(asked.length, 5);
+    assert.equal(new Set(asked).size, 1);
+    assert.match(asked[0], /https:\/\/soldenai\.com.*financial services for AI agents/);
+  }
+});

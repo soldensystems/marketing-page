@@ -1,127 +1,170 @@
-// The site's server. Production runs this on Railway (`npm start`); the same file is the local
-// preview. It serves public/ with clean URLs and no trailing slashes (308 redirects), applies the
-// redirects and headers from routes.json, hosts the contact handler, blocks dotfiles, and serves
-// the 404 page.
+// Solden's website. Serves dist/, saves sign-ups, and shows the private list at /list.
+//
+//   DATA_DIR / RAILWAY_VOLUME_MOUNT_PATH   where sign-ups are kept (required)
+//   LIST_KEY                               the password for /list (no key, no list)
+//   SITE_URL / RAILWAY_PUBLIC_DOMAIN       the site's own address, for link previews
+//   SITE_PUBLIC=1                          let search engines list the site
 
-import express from "express";
-import { readFile } from "node:fs/promises";
+import http from "node:http";
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import contact from "./api/contact.js";
-import { contactConfiguration, TURNSTILE_ACTION } from "./lib/contact.js";
+import { createList } from "./list.js";
+import { openSignups, tidyEmail } from "./signups.js";
 
-const root = path.dirname(fileURLToPath(import.meta.url));
-const site = path.join(root, "public");
-const routes = JSON.parse(await readFile(path.join(root, "routes.json"), "utf8"));
-const port = Number(process.env.PORT || 8080);
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "dist");
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
+const SECURITY = {
+  // Moving parts set their own styles, so style attributes are allowed. Nothing else inline is.
+  "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|slack|discord|curl|wget|python|headless|monitor/i;
+const HOUR = 36e5;
 
-const app = express();
-app.disable("x-powered-by");
-// Behind Railway's edge proxy the visitor's address arrives in X-Forwarded-For, so trust one hop
-// there (the contact handler's rate limit reads req.ip). Elsewhere it is off unless TRUST_PROXY
-// is set (e.g. "1" or "loopback"), so a client cannot spoof its address.
-const trustProxy = process.env.TRUST_PROXY ? parseTrustProxy(process.env.TRUST_PROXY) : process.env.RAILWAY_ENVIRONMENT ? 1 : false;
-app.set("trust proxy", trustProxy);
+// The pages this address had before. People still arrive at them from searches and old links.
+const BEFORE = new Set(["/how-it-works", "/terms", "/request-demo", "/security", "/careers", "/product"]);
 
-// Health check for the platform. Answers before any redirect or header rule.
-app.get("/healthz", (_req, res) => res.type("text/plain").set("Cache-Control", "no-store").send("ok"));
+export async function createSite({ dataDir, listKey = "", siteUrl = "", open = false, proxied = false }) {
+  const signups = await openSignups(dataDir);
+  const www = siteUrl.startsWith("https://") ? "www." + new URL(siteUrl).host : "";
+  const [index, about] = await Promise.all(["index.html", "about.html"].map(async (f) => (await readFile(path.join(root, f), "utf8")).replaceAll("__SITE__", siteUrl)));
 
-// Nothing under a dot-directory or dotfile is ever served (.git, .env, .gstack).
-app.use((req, res, next) => {
-  if (req.path.split("/").some((segment) => segment.startsWith(".") && segment !== "." && segment !== "..")) {
-    return notFound(res);
+  const hits = new Map();
+  function limited(name, most) {
+    const now = Date.now();
+    if (hits.size > 5000) for (const [k, h] of hits) if (h.until < now) hits.delete(k);
+    const h = hits.get(name);
+    if (!h || h.until < now) return hits.set(name, { n: 1, until: now + HOUR }), false;
+    return ++h.n > most;
   }
-  next();
-});
+  const list = listKey ? createList({ key: listKey, signups, limited }) : null;
 
-// Apply each header rule only to the paths its `source` pattern matches, in order,
-// so later rules override earlier ones.
-for (const rule of routes.headers || []) {
-  const pattern = sourceToRegExp(rule.source);
-  app.use((req, res, next) => {
-    if (pattern.test(req.path)) {
-      for (const { key, value } of rule.headers) res.setHeader(key, value);
+  async function read(req) {
+    let raw = "";
+    for await (const chunk of req) if ((raw += chunk).length > 16384) return null;
+    try {
+      const body = /json/.test(req.headers["content-type"] || "") ? JSON.parse(raw) : Object.fromEntries(new URLSearchParams(raw));
+      return body && typeof body === "object" ? body : null;
+    } catch {
+      return null;
     }
-    next();
+  }
+
+  async function handle(req, res) {
+    const url = new URL(req.url, "http://site");
+    const secure = proxied;
+    const ip = (proxied && String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket.remoteAddress || "?";
+    const send = (status, body, type, headers = {}) => {
+      res.writeHead(status, { ...SECURITY, ...(secure && { "Strict-Transport-Security": "max-age=31536000" }), ...(open ? {} : { "X-Robots-Tag": "noindex, nofollow" }), ...(type && { "Content-Type": type }), "Content-Length": Buffer.byteLength(body), ...headers });
+      res.end(req.method === "HEAD" ? undefined : body);
+    };
+    const go = (to) => send(303, "", null, { Location: to, "Cache-Control": "no-store" });
+    if (www && req.headers.host === www) return send(302, "", null, { Location: siteUrl + (req.url.startsWith("/") ? req.url : "/"), "Cache-Control": "no-store" });
+    const json = (status, body) => send(status, JSON.stringify(body), "application/json", { "Cache-Control": "no-store" });
+    async function file(name, status = 200) {
+      const full = path.join(root, path.normalize("/" + name)), type = TYPES[path.extname(full)];
+      if (!full.startsWith(root + path.sep) || !type || name.split("/").some((p) => p.startsWith("."))) return file("404.html", 404);
+      const accept = String(req.headers["accept-encoding"] || "");
+      const cache = /^site\.|^(fonts|i)\//.test(name) ? "public, max-age=31536000, immutable" : "no-cache";
+      for (const [coding, ext] of [["br", ".br"], ["gzip", ".gz"], ["", ""]]) {
+        if (coding && !accept.includes(coding)) continue;
+        if (!(await stat(full + ext).catch(() => null))?.isFile()) continue;
+        return send(status, await readFile(full + ext), type, { "Cache-Control": status === 200 ? cache : "no-store", Vary: "Accept-Encoding", ...(coding && { "Content-Encoding": coding }) });
+      }
+      return name === "404.html" ? send(404, "Not found", TYPES[".txt"]) : file("404.html", 404);
+    }
+
+    if (url.pathname === "/healthz") return send(200, "ok", TYPES[".txt"], { "Cache-Control": "no-store" });
+
+    let body = {};
+    if (req.method === "POST") {
+      // Forms only work from our own pages.
+      const from = req.headers.origin;
+      if (from && (!URL.canParse(from) || new URL(from).host !== req.headers.host)) return json(403, { ok: false });
+      body = await read(req);
+      if (!body) return json(400, { ok: false });
+    } else if (req.method !== "GET" && req.method !== "HEAD") return send(405, "", null, { Allow: "GET, HEAD, POST" });
+
+    if (url.pathname === "/list" || url.pathname.startsWith("/list/") || url.pathname === "/list.csv") {
+      if (!list) return file("404.html", 404);
+      const r = await list.handle({ req, url, body, secure, ip });
+      return send(r.status, r.body, r.type, r.headers);
+    }
+
+    if (req.method === "POST") {
+      const wantsJson = /json/.test(req.headers.accept || "");
+      if (url.pathname === "/join") {
+        if (body.website) return wantsJson ? json(200, { ok: true, token: "" }) : go("/thanks"); // a bot filled the hidden box
+        const email = tidyEmail(body.email);
+        if (!email) return wantsJson ? json(422, { ok: false }) : go("/problem");
+        if (limited(`join:${ip}`, 8) || limited("join", 600)) return wantsJson ? json(429, { ok: false }) : go("/problem");
+        const token = await signups.add(email, body.place);
+        return wantsJson ? json(200, { ok: true, token }) : go("/thanks");
+      }
+      if (url.pathname === "/join/answer") {
+        if (limited(`answer:${ip}`, 40)) return json(429, { ok: false });
+        return json(200, { ok: await signups.answer(String(body.token || ""), body) });
+      }
+      if (url.pathname === "/write") {
+        if (body.website) return go("/sent");
+        const email = tidyEmail(body.email), text = String(body.message || "").trim().slice(0, 2000);
+        if (!email || !text || limited(`write:${ip}`, 5) || limited("write", 200)) return go("/problem");
+        await signups.write(email, text);
+        return go("/sent");
+      }
+      if (url.pathname === "/remove") {
+        const email = tidyEmail(body.email);
+        if (!email || limited(`remove:${ip}`, 8)) return go("/problem");
+        await signups.remove({ email });
+        return go("/removed");
+      }
+      return file("404.html", 404);
+    }
+
+    if (BEFORE.has(url.pathname.replace(/(?:\.html)?\/?$/, ""))) return send(302, "", null, { Location: "/", "Cache-Control": "no-store" });
+    if (url.pathname === "/") {
+      if (req.method === "GET" && !BOT.test(req.headers["user-agent"] || "bot") && !list?.allowed(req)) signups.visit();
+      return send(200, index, TYPES[".html"], { "Cache-Control": "no-cache" });
+    }
+    if (url.pathname === "/about") return send(200, about, TYPES[".html"], { "Cache-Control": "no-cache" });
+    if (/^\/about(\.html)?\/?$/.test(url.pathname)) return send(302, "", null, { Location: "/about", "Cache-Control": "no-store" });
+    let name;
+    try {
+      name = decodeURIComponent(url.pathname).slice(1);
+    } catch {
+      return file("404.html", 404);
+    }
+    if (name === "robots.txt") return send(200, open ? "User-agent: *\nDisallow: /list\n" : "User-agent: *\nAllow: /\n", TYPES[".txt"]);
+    if (name === "index.html" || name.endsWith(".br") || name.endsWith(".gz")) return file("404.html", 404);
+    return file(path.extname(name) ? name : `${name}.html`);
+  }
+
+  const server = http.createServer((req, res) => {
+    handle(req, res).catch((err) => {
+      console.error(`${req.method} ${req.url.split("?")[0]} failed:`, err.message);
+      if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end('{"ok":false}');
+    });
   });
+  const beat = setInterval(() => signups.flush().catch((e) => console.error("couldn't save the visit count:", e.message)), 20000);
+  beat.unref();
+  server.on("close", () => clearInterval(beat));
+  return { server, signups };
 }
 
-// Host rules first (www to the apex), then path redirects.
-for (const rule of routes.redirects || []) {
-  if (!rule.has) continue;
-  const host = rule.has.find((h) => h.type === "host")?.value;
-  if (!host) continue;
-  app.use((req, res, next) => {
-    if (req.hostname !== host) return next();
-    const target = rule.destination.replace("$1", req.originalUrl.replace(/^\//, ""));
-    res.redirect(rule.permanent ? 308 : 307, target);
-  });
-}
-for (const rule of routes.redirects || []) {
-  if (rule.has) continue;
-  app.get(rule.source, (_req, res) => res.redirect(rule.permanent ? 308 : 307, rule.destination));
-}
-
-// cleanUrls + trailingSlash:false. /x.html -> /x, /index.html -> /, /x/ -> /x.
-// Every redirect stays on this site: leading slashes and backslashes collapse to one "/", so a path
-// such as //evil.example/ can never become a protocol-relative Location that leaves soldenai.com.
-function localPath(p) {
-  return "/" + String(p).replace(/^[\\/]+/, "");
-}
-app.get(/^\/(.*)\.html$/, (req, res) => {
-  const clean = req.params[0] === "index" ? "/" : localPath(req.params[0]);
-  res.redirect(308, clean + queryString(req));
-});
-app.get(/^\/(.+)\/$/, (req, res) => {
-  res.redirect(308, localPath(req.params[0]) + queryString(req));
-});
-
-app.use("/api", express.json({ limit: "32kb" }));
-app.use("/api", express.urlencoded({ extended: false, limit: "32kb" }));
-// Only the public widget key is exposed. Never return the secret or request-derived hosts.
-app.get("/api/contact-config", (_req, res) => {
-  const configuration = contactConfiguration(process.env);
-  res.set("Cache-Control", "no-store");
-  if (!configuration) return res.status(503).json({ ok: false, message: "Please email hello@soldenai.com." });
-  return res.json({ siteKey: configuration.siteKey, action: TURNSTILE_ACTION });
-});
-app.all("/api/contact", (req, res, next) => {
-  Promise.resolve(contact(req, res)).catch(next);
-});
-// A malformed or oversized body must answer with plain JSON, never an Express error page.
-app.use("/api", (error, _req, res, _next) => {
-  const status = Number.isInteger(error?.status) ? error.status : 500;
-  res.status(status).set("Cache-Control", "no-store").json({ ok: false, message: "Could not read the form. Please email hello@soldenai.com." });
-});
-app.all(/^\/api(\/|$)/, (_req, res) => res.status(404).set("Cache-Control", "no-store").json({ ok: false, message: "Not found." }));
-
-app.use(express.static(site, { extensions: ["html"], index: "index.html", dotfiles: "ignore", redirect: false }));
-app.use((_req, res) => notFound(res));
-
-app.listen(port, () => {
-  console.log(`soldenai.com on http://localhost:${port}`);
-});
-
-function notFound(res) {
-  res.status(404).sendFile(path.join(site, "404.html"));
-}
-
-function queryString(req) {
-  const index = req.originalUrl.indexOf("?");
-  return index === -1 ? "" : req.originalUrl.slice(index);
-}
-
-// Route `source` patterns are path-to-regexp style. This site only uses literal paths and (.*).
-function sourceToRegExp(source) {
-  const escaped = source
-    .split("(.*)")
-    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  return new RegExp(`^${escaped}$`);
-}
-
-function parseTrustProxy(value) {
-  if (value === "true") return true;
-  if (value === "false") return false;
-  return /^\d+$/.test(value) ? Number(value) : value;
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const env = process.env, dataDir = env.RAILWAY_VOLUME_MOUNT_PATH || env.DATA_DIR;
+  if (!dataDir) {
+    console.error("There's nowhere to keep sign-ups. Set DATA_DIR, or attach a volume.");
+    process.exit(1);
+  }
+  const port = Number(env.PORT || 4390);
+  const siteUrl = env.SITE_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${port}`);
+  const { server, signups } = await createSite({ dataDir, listKey: env.LIST_KEY, siteUrl, open: env.SITE_PUBLIC === "1", proxied: Boolean(env.RAILWAY_ENVIRONMENT) });
+  server.listen(port, () => console.log(`Solden on ${siteUrl}`));
+  for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => signups.flush().finally(() => process.exit(0)));
 }
