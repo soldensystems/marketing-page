@@ -253,3 +253,16 @@ test("the mail company gets the key, our addresses and nothing it repeats back i
     globalThis.fetch = real;
   }
 });
+
+test("every page offers an icon in a format search engines take, not only an SVG", async () => { // Google keeps the last one it could read, and others show Google's copy
+  for (const p of ["/", "/about", "/developers", "/privacy"]) {
+    const html = await (await fetch(base + p)).text();
+    for (const [href, type, first] of [["/favicon.ico", "image/x-icon", [0, 0, 1, 0]], ["/icon-192.png", "image/png", [0x89, 0x50, 0x4e, 0x47]]]) {
+      assert.match(html, new RegExp(`<link rel="icon" href="${href}"`), `${p} ${href}`);
+      const r = await fetch(base + href);
+      assert.equal(r.status, 200);
+      assert.equal(r.headers.get("content-type"), type);
+      assert.deepEqual([...new Uint8Array(await r.arrayBuffer())].slice(0, 4), first);
+    }
+  }
+});
