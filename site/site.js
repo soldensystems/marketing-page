@@ -63,7 +63,7 @@ const left = $("#left"); if (left && !still) { let t = 600, tick; new Intersecti
 // Where an agent lives: each app you look at lights its own window.
 const tabs = $$('[role="tab"]'), choose = (t) => { for (const x of tabs) { const on = x === t; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; $("#" + x.getAttribute("aria-controls")).toggleAttribute("data-off", !on); } $(`.lit[data-app="${t.id.slice(2)}"]`).classList.add("on"); };
 tabs.forEach((t, n) => { t.onclick = () => choose(t); t.onkeydown = (e) => { const to = { ArrowRight: n + 1, ArrowLeft: n - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); const x = tabs[(to + tabs.length) % tabs.length]; x.focus(); choose(x); }; });
-if (tabs[0]) setTimeout(() => choose(tabs[0]), 500);
+if (tabs[0]) setTimeout(() => { if (!$(".lit.on")) choose(tabs[0]); }, 500); // unless they've already pressed one
 for (const b of $$(".copy")) b.onclick = async () => { try { await navigator.clipboard.writeText($("code", b.parentNode).textContent); b.textContent = "Copied"; } catch { getSelection().selectAllChildren($("code", b.parentNode)); b.textContent = "Selected"; } setTimeout(() => (b.textContent = "Copy"), 1800); };
 // On phones the menu is a page of its own, made from the links in the bar. Without a script, the button goes to the same links at the foot of the page.
 const menu = $(".menu");
