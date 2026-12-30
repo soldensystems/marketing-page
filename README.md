@@ -11,7 +11,7 @@ The site at [soldenai.com](https://soldenai.com): financial services for AI agen
 - `site/` is the pages: `index.html`, `about.html`, one stylesheet, `site.js` for what moves, `join.js` for the sign-up, and the pictures in `w/`.
 - `build.mjs` writes `dist/`. Pictures, styles and scripts get their contents in their names, so browsers can keep them.
 - `src/` is the look of the small pages: privacy, thanks, not found and the list.
-- `server.js`, `signups.js` and `list.js` run it, with no packages.
+- `server.js`, `signups.js`, `list.js` and `mail.js` run it, with no packages.
 - `tests/walk.mjs` uses the running site as a visitor would. `tests/share.mjs` makes the picture shown when a link is shared.
 
 Larkfield, its agents and their payments are made up. Keep real names and figures off the page.
@@ -24,6 +24,7 @@ Larkfield, its agents and their payments are made up. Keep real names and figure
 | `LIST_KEY` | The password for `/list`. Without it there is no list. |
 | `SITE_URL` | The site's own address, for link previews. |
 | `SITE_PUBLIC=1` | Lets search engines list the site. |
+| `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_TO` | Emails `MAIL_TO` about each sign-up, message and removal. Without all three, nobody is emailed. |
 
 A push to `main` goes live.
 

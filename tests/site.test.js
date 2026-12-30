@@ -4,7 +4,9 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import { createMail, resend } from "../mail.js";
 import { createSite } from "../server.js";
+import { openSignups } from "../signups.js";
 
 let dir, site, base;
 const start = async (more = {}) => {
@@ -183,5 +185,58 @@ test("both footers link to Solden elsewhere, and hand five AIs the whole questio
     assert.equal(asked.length, 5);
     assert.equal(new Set(asked).size, 1);
     assert.match(asked[0], /https:\/\/soldenai\.com.*financial services for AI agents/);
+  }
+});
+test("we're emailed about a sign-up once, with its answers, and can reply to it", async () => {
+  const own = await mkdtemp(path.join(os.tmpdir(), "solden-mail-")), signups = await openSignups(own), sent = [], M = 6e4, t = Date.now();
+  let broken = false;
+  const mail = createMail({ signups, siteUrl: "https://example.test", send: async (m) => { if (broken) throw new Error("no"); sent.push(m); } });
+  const id = await signups.add("ama@example.com", "top");
+  await signups.answer(id, { agents: "2-10", price: "yes" });
+  assert.equal(await mail.tick(t + M), false); // still time to answer
+  broken = true;
+  await assert.rejects(mail.tick(t + 3 * M));
+  broken = false;
+  assert.equal(await mail.tick(t + 4 * M), false); // not hammering the mail company
+  assert.equal(await mail.tick(t + 19 * M), true); // tried again, nothing lost
+  assert.deepEqual([sent[0].subject, sent[0].replyTo], ["ama@example.com signed up", "ama@example.com"]);
+  assert.match(sent[0].text, /Agents: 2 to 10\n.*: Yes\n[^]*https:\/\/example\.test\/list$/);
+  assert.equal(await mail.tick(t + 60 * M), false);
+  assert.deepEqual((await openSignups(own)).untold(t + 60 * M), { people: [], messages: [] }); // a restart doesn't send it twice
+
+  for (let i = 0; i < 60; i++) await signups.add(`p${i}@example.com`, "top");
+  await signups.write("esi@example.com", "Can I see my details?");
+  assert.equal(await mail.tick(t + 90 * M), true);
+  assert.deepEqual([sent.length, sent[1].subject, sent[1].replyTo], [2, "60 people signed up, esi@example.com wrote to you", undefined]);
+  assert.match(sent[1].text, /And 10 more on the list\.[^]*Can I see my details\?/);
+
+  assert.equal(await signups.remove({ email: "ama@example.com" }), true);
+  mail.left("ama@example.com");
+  await signups.add("new@example.com", "top");
+  assert.equal(await signups.remove({ email: "new@example.com" }), false); // never emailed about, so nothing to delete
+  assert.equal(await mail.tick(t + 120 * M), true);
+  assert.match(sent[2].text, /ama@example\.com\n\nPlease delete the emails/);
+  assert.equal(await mail.tick(t + 200 * M), false);
+
+  await signups.add("quick@example.com", "top");
+  const slow = createMail({ signups, siteUrl: "", send: async (m) => { sent.push(m); await signups.remove({ email: "quick@example.com" }); } });
+  assert.equal(await slow.tick(t + 300 * M), true); // left while the email was on its way
+  assert.equal(await slow.tick(t + 330 * M), true);
+  assert.equal(sent.at(-1).subject, "quick@example.com asked to be taken off");
+  await rm(own, { recursive: true, force: true });
+});
+test("the mail company gets the key, our addresses and nothing it repeats back in an error", async () => {
+  const real = globalThis.fetch, calls = [];
+  try {
+    globalThis.fetch = async (url, o) => (calls.push([url, o]), new Response("ama@example.com", { status: calls.length > 1 ? 422 : 200 }));
+    const send = resend({ key: "k", from: "Solden <a@example.test>", to: "b@example.test" }), m = { subject: "s", text: "t", replyTo: "ama@example.com" };
+    await send(m);
+    assert.equal(calls[0][0], "https://api.resend.com/emails");
+    assert.equal(calls[0][1].headers.Authorization, "Bearer k");
+    assert.deepEqual(JSON.parse(calls[0][1].body), { from: "Solden <a@example.test>", to: ["b@example.test"], subject: "s", text: "t", reply_to: "ama@example.com" });
+    await assert.rejects(send(m), (e) => /422/.test(e.message) && !/ama/.test(e.message));
+    assert.equal(calls[0][1].headers["Idempotency-Key"], calls[1][1].headers["Idempotency-Key"]);
+  } finally {
+    globalThis.fetch = real;
   }
 });

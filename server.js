@@ -4,12 +4,14 @@
 //   LIST_KEY                               the password for /list (no key, no list)
 //   SITE_URL / RAILWAY_PUBLIC_DOMAIN       the site's own address, for link previews
 //   SITE_PUBLIC=1                          let search engines list the site
+//   RESEND_API_KEY, MAIL_FROM, MAIL_TO     email us about each sign-up (all three, or no emails)
 
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createList } from "./list.js";
+import { createMail, resend } from "./mail.js";
 import { openSignups, tidyEmail } from "./signups.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "dist");
@@ -28,8 +30,9 @@ const HOUR = 36e5;
 // The pages this address had before. People still arrive at them from searches and old links.
 const BEFORE = new Set(["/how-it-works", "/terms", "/request-demo", "/security", "/careers", "/product"]);
 
-export async function createSite({ dataDir, listKey = "", siteUrl = "", open = false, proxied = false }) {
+export async function createSite({ dataDir, listKey = "", siteUrl = "", open = false, proxied = false, sendMail = null }) {
   const signups = await openSignups(dataDir);
+  const mail = sendMail && createMail({ signups, send: sendMail, siteUrl });
   const www = siteUrl.startsWith("https://") ? "www." + new URL(siteUrl).host : "";
   const [index, about] = await Promise.all(["index.html", "about.html"].map(async (f) => (await readFile(path.join(root, f), "utf8")).replaceAll("__SITE__", siteUrl)));
 
@@ -119,7 +122,7 @@ export async function createSite({ dataDir, listKey = "", siteUrl = "", open = f
       if (url.pathname === "/remove") {
         const email = tidyEmail(body.email);
         if (!email || limited(`remove:${ip}`, 8)) return go("/problem");
-        await signups.remove({ email });
+        if (await signups.remove({ email })) mail?.left(email);
         return go("/removed");
       }
       return file("404.html", 404);
@@ -150,10 +153,13 @@ export async function createSite({ dataDir, listKey = "", siteUrl = "", open = f
       res.end('{"ok":false}');
     });
   });
-  const beat = setInterval(() => signups.flush().catch((e) => console.error("couldn't save the visit count:", e.message)), 20000);
+  const beat = setInterval(() => {
+    signups.flush().catch((e) => console.error("couldn't save the visit count:", e.message));
+    mail?.tick().catch((e) => console.error("couldn't email about the list, will try again:", e.message));
+  }, 20000);
   beat.unref();
   server.on("close", () => clearInterval(beat));
-  return { server, signups };
+  return { server, signups, mail };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -164,7 +170,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const port = Number(env.PORT || 4390);
   const siteUrl = env.SITE_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${port}`);
-  const { server, signups } = await createSite({ dataDir, listKey: env.LIST_KEY, siteUrl, open: env.SITE_PUBLIC === "1", proxied: Boolean(env.RAILWAY_ENVIRONMENT) });
+  const { RESEND_API_KEY: key, MAIL_FROM: from, MAIL_TO: to } = env, sendMail = key && from && to ? resend({ key, from, to }) : null;
+  if (!sendMail) console.log("Nobody is emailed about sign-ups: RESEND_API_KEY, MAIL_FROM and MAIL_TO aren't all set.");
+  const { server, signups } = await createSite({ dataDir, listKey: env.LIST_KEY, siteUrl, open: env.SITE_PUBLIC === "1", proxied: Boolean(env.RAILWAY_ENVIRONMENT), sendMail });
   server.listen(port, () => console.log(`Solden on ${siteUrl}`));
   for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => signups.flush().finally(() => process.exit(0)));
 }

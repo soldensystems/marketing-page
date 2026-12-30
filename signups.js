@@ -73,13 +73,27 @@ export async function openSignups(dataDir) {
         throw e;
       }
     },
-    // Taking an address off takes everything that came with it, messages too.
+    // Who we haven't been emailed about yet, once they've had time to answer the two questions.
+    untold(before) {
+      const waiting = (x) => !x.told && Date.parse(x.at) <= before;
+      return { people: data.people.filter(waiting), messages: data.messages.filter(waiting) };
+    },
+    // Gives back anyone who left while the email was on its way.
+    async told(them) {
+      for (const x of them) x.told = true;
+      await save();
+      return them.filter((x) => !data.people.includes(x) && !data.messages.includes(x));
+    },
+    // Taking an address off takes everything that came with it, messages too. Says whether we'd been
+    // emailed about any of it.
     async remove(test) {
       const count = () => data.people.length + data.messages.length, before = count();
       const keep = (x) => !((test.email && x.email === test.email) || (test.id && x.id === test.id));
+      const told = [...data.people, ...data.messages].some((x) => x.told && !keep(x));
       data.people = data.people.filter(keep);
       data.messages = data.messages.filter(keep);
       if (count() !== before) await save();
+      return told;
     },
     visit() {
       const day = new Date().toISOString().slice(0, 10);

@@ -5,7 +5,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { esc, plain } from "./src/shell.mjs";
 
 const DAYS = 30;
-const SAY = { agents: { 0: "None yet", 1: "1", "2-10": "2 to 10", "11-99": "11 to 99", "100+": "100 or more" }, price: { yes: "Yes", maybe: "Maybe", no: "No" } };
+export const SAY = { agents: { 0: "None yet", 1: "1", "2-10": "2 to 10", "11-99": "11 to 99", "100+": "100 or more" }, price: { yes: "Yes", maybe: "Maybe", no: "No" } };
 const same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 
 export function createList({ key, signups, limited }) {
