@@ -1,4 +1,4 @@
-// npm run build: site/ → dist/. Two finished pages, one stylesheet, one script, and the small pages.
+// npm run build: site/ → dist/. Three finished pages, one stylesheet, one script, and the small pages.
 // Everything is served from our own address: no outside fonts, pictures or scripts.
 
 import { build as bundle, transform } from "esbuild";
@@ -38,7 +38,7 @@ const css = await small(point(siteCss)), plainCss = await small(point(siteCss + 
 const script = (await bundle({ entryPoints: [at("site/site.js")], bundle: true, minify: true, format: "iife", target: ["es2021", "safari15"], write: false })).outputFiles[0].text;
 const cssName = `site.${hash(css)}.css`, jsName = `site.${hash(script)}.js`;
 const files = { [cssName]: css, [jsName]: script, "plain.css": plainCss };
-for (const page of ["index.html", "about.html"]) files[page] = point(await text("site", page)).replace('href="site.css"', `href="/${cssName}"`).replace('src="site.js"', `src="/${jsName}"`);
+for (const page of ["index.html", "about.html", "developers.html"]) files[page] = point(await text("site", page)).replace('href="site.css"', `href="/${cssName}"`).replace('src="site.js"', `src="/${jsName}"`);
 
 const back = `<p><a class="btn" href="/">Back to the page</a></p>`, scene = true;
 files["privacy.html"] = plain({ title: "Privacy at Solden", body: await text("pages/privacy.html") });

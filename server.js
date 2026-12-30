@@ -34,7 +34,7 @@ export async function createSite({ dataDir, listKey = "", siteUrl = "", open = f
   const signups = await openSignups(dataDir);
   const mail = sendMail && createMail({ signups, send: sendMail, siteUrl });
   const www = siteUrl.startsWith("https://") ? "www." + new URL(siteUrl).host : "";
-  const [index, about] = await Promise.all(["index.html", "about.html"].map(async (f) => (await readFile(path.join(root, f), "utf8")).replaceAll("__SITE__", siteUrl)));
+  const [index, about, developers] = await Promise.all(["index.html", "about.html", "developers.html"].map(async (f) => (await readFile(path.join(root, f), "utf8")).replaceAll("__SITE__", siteUrl)));
 
   const hits = new Map();
   function limited(name, most) {
@@ -133,8 +133,9 @@ export async function createSite({ dataDir, listKey = "", siteUrl = "", open = f
       if (req.method === "GET" && !BOT.test(req.headers["user-agent"] || "bot") && !list?.allowed(req)) signups.visit();
       return send(200, index, TYPES[".html"], { "Cache-Control": "no-cache" });
     }
-    if (url.pathname === "/about") return send(200, about, TYPES[".html"], { "Cache-Control": "no-cache" });
-    if (/^\/about(\.html)?\/?$/.test(url.pathname)) return send(302, "", null, { Location: "/about", "Cache-Control": "no-store" });
+    const [, page, extra] = url.pathname.match(/^\/(about|developers)(\.html|\/)?$/) || [];
+    if (extra) return send(302, "", null, { Location: `/${page}`, "Cache-Control": "no-store" });
+    if (page) return send(200, page === "about" ? about : developers, TYPES[".html"], { "Cache-Control": "no-cache" });
     let name;
     try {
       name = decodeURIComponent(url.pathname).slice(1);

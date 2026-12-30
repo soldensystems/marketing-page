@@ -57,8 +57,21 @@ test("the about page has its own address, and the old spellings lead to it", asy
   assert.doesNotMatch(html, /__SITE__/);
   for (const p of ["/about/", "/about.html"]) assert.equal((await fetch(base + p, { redirect: "manual" })).headers.get("location"), "/about");
 });
+test("developers have a page, every menu leads to it, and each app's steps are on it", async () => {
+  const r = await fetch(base + "/developers"), html = await r.text();
+  assert.equal(r.status, 200);
+  for (const said of [/Give your agent an account/, /example\.test\/developers/, /claude mcp add --transport http solden-money/, /codex mcp login/, /mcp\.json/, /checkout\.paid/]) assert.match(html, said);
+  assert.doesNotMatch(html, /__SITE__|localhost|railway/);
+  assert.equal(html.match(/role="tab"/g).length, html.match(/role="tabpanel"/g).length);
+  for (const p of ["/developers/", "/developers.html"]) assert.equal((await fetch(base + p, { redirect: "manual" })).headers.get("location"), "/developers");
+  for (const p of ["/", "/about", "/developers"]) {
+    const page = await (await fetch(base + p)).text();
+    assert.match(page, /<header[^]*href="\/developers"[^]*class="menu"[^]*<\/header>/);
+    assert.match(page, /<footer id="foot">[^]*href="\/developers"/);
+  }
+});
 test("no two things on a page share a name, so every link lands", async () => {
-  for (const p of ["/", "/about"]) {
+  for (const p of ["/", "/about", "/developers"]) {
     const html = await (await fetch(base + p)).text(), ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
     for (const [, to] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(to), `${p} has nothing called ${to}`);

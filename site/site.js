@@ -53,8 +53,28 @@ const ask = () => { if (!due) { due = true; requestAnimationFrame(draw); } };
 addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask);
 if (still) { agree && deal && agree(1); const a = $(".app"); if (a) { way.append(a, $(".way .cap")); } }
 new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); o.unobserve(e.target); } }), { threshold: .35 }).observe($("[data-see]") || document.body);
-const gate = $("#payments"); if (gate) { const box = $(".ask"), said = (yes) => { box.classList.add("said"); gate.classList.toggle("open", yes); $(".done span").textContent = yes ? "Approved by you, and paid" : "Declined. Nothing was paid"; }; $("#yes").onclick = () => said(true); $("#no").onclick = () => said(false); $("#again").onclick = () => { box.classList.remove("said"); gate.classList.remove("open"); $("#yes").focus(); }; }
+// The same payment from the other side: what the agent's own code is told while you decide.
+const reply = $("#reply"), TOLD = { waiting: "Waiting for Larkfield.", done: "Larkfield said yes. It’s paid.", declined: "Larkfield said no." };
+const tell = (state) => { if (!reply) return; const i = (t) => Object.assign(document.createElement("i"), { textContent: `"${t}"` }); reply.replaceChildren("{ state: ", i(state), ",\n  what_happened:\n    ", i(TOLD[state]), " }"); };
+const gate = $("#payments"); if (gate) { const box = $(".ask"), said = (yes) => { box.classList.add("said"); gate.classList.toggle("open", yes); $(".done span").textContent = yes ? "Approved by you, and paid" : "Declined. Nothing was paid"; tell(yes ? "done" : "declined"); }; $("#yes").onclick = () => said(true); $("#no").onclick = () => said(false); $("#again").onclick = () => { box.classList.remove("said"); gate.classList.remove("open"); tell("waiting"); $("#yes").focus(); }; }
 const tower = $("#controls"); if (tower) $("#stop").onclick = (e) => { const off = tower.classList.toggle("off"); e.target.textContent = off ? "Start again" : "Stop all"; e.target.setAttribute("aria-pressed", off); $(".state").textContent = off ? "Every agent is stopped. Nothing can leave." : ""; };
 // An ID is good for ten minutes, and then a new one is signed. It only counts while you can see it.
 const left = $("#left"); if (left && !still) { let t = 600, tick; new IntersectionObserver(([e]) => { clearInterval(tick); if (e.isIntersecting) tick = setInterval(() => { t = t > 1 ? t - 1 : 600; left.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; }, 1000); }).observe(left); }
+// Where an agent lives: each app you look at lights its own window.
+const tabs = $$('[role="tab"]'), choose = (t) => { for (const x of tabs) { const on = x === t; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; $("#" + x.getAttribute("aria-controls")).toggleAttribute("data-off", !on); } $(`.lit[data-app="${t.id.slice(2)}"]`).classList.add("on"); };
+tabs.forEach((t, n) => { t.onclick = () => choose(t); t.onkeydown = (e) => { const to = { ArrowRight: n + 1, ArrowLeft: n - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); const x = tabs[(to + tabs.length) % tabs.length]; x.focus(); choose(x); }; });
+if (tabs[0]) setTimeout(() => choose(tabs[0]), 500);
+for (const b of $$(".copy")) b.onclick = async () => { try { await navigator.clipboard.writeText($("code", b.parentNode).textContent); b.textContent = "Copied"; } catch { getSelection().selectAllChildren($("code", b.parentNode)); b.textContent = "Selected"; } setTimeout(() => (b.textContent = "Copy"), 1800); };
+// On phones the menu is a page of its own, made from the links in the bar. Without a script, the button goes to the same links at the foot of the page.
+const menu = $(".menu");
+if (menu && window.HTMLDialogElement) {
+  const sheet = document.createElement("dialog"), nav = document.createElement("nav"), top = document.createElement("div"), shut = document.createElement("button"), join = $(".btn", head).cloneNode(true);
+  sheet.className = "sheet"; sheet.setAttribute("aria-label", "Menu"); top.className = "top"; shut.className = "shut"; shut.setAttribute("aria-label", "Close the menu"); shut.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17"/></svg>'; join.className = "btn lilac"; nav.setAttribute("aria-label", "Menu");
+  const mark = $(".logo .w", head).cloneNode(); mark.alt = "Solden"; top.append(mark, shut);
+  for (const a of $$("a.t", head)) { const l = a.cloneNode(true); l.className = ""; if (l.pathname === location.pathname && !l.hash) l.setAttribute("aria-current", "page"); nav.append(l); }
+  sheet.append(top, nav, join); document.body.append(sheet);
+  menu.setAttribute("role", "button"); menu.onclick = (e) => { e.preventDefault(); sheet.showModal(); }; menu.onkeydown = (e) => { if (e.key === " ") { e.preventDefault(); sheet.showModal(); } };
+  shut.onclick = () => sheet.close(); sheet.onclick = (e) => { if (e.target.closest("a")) sheet.close(); };
+  matchMedia("(min-width:861px)").addEventListener("change", (e) => e.matches && sheet.close());
+}
 draw();
