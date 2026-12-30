@@ -60,9 +60,10 @@ test("the about page has its own address, and the old spellings lead to it", asy
 test("developers have a page, every menu leads to it, and each app's steps are on it", async () => {
   const r = await fetch(base + "/developers"), html = await r.text();
   assert.equal(r.status, 200);
-  for (const said of [/Give your agent an account/, /example\.test\/developers/, /claude mcp add --transport http solden-money/, /codex mcp login/, /mcp\.json/, /checkout\.paid/]) assert.match(html, said);
+  for (const said of [/Give your agent an account/, /example\.test\/developers/, /claude mcp add --transport http solden-money/, /codex mcp login/, /mcp\.json/, /Say this to Muse/, /"streamable_http"/, /muse mcp login solden-money/, /checkout\.paid/]) assert.match(html, said);
   assert.doesNotMatch(html, /__SITE__|localhost|railway/);
   assert.equal(html.match(/role="tab"/g).length, html.match(/role="tabpanel"/g).length);
+  assert.equal(html.match(/role="tab"/g).length, html.match(/class="lit"/g).length); // and a window each
   for (const p of ["/developers/", "/developers.html"]) assert.equal((await fetch(base + p, { redirect: "manual" })).headers.get("location"), "/developers");
   for (const p of ["/", "/about", "/developers"]) {
     const page = await (await fetch(base + p)).text();
