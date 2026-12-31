@@ -42,6 +42,7 @@ for (const page of ["index.html", "about.html", "developers.html"]) files[page] 
 
 const back = `<p><a class="btn" href="/">Back to the page</a></p>`, scene = true;
 files["privacy.html"] = plain({ title: "Privacy at Solden", body: await text("pages/privacy.html") });
+files["terms.html"] = plain({ title: "Terms of Solden", body: await text("pages/terms.html") });
 files["thanks.html"] = plain({ scene, title: "Thank you", body: `<h1>Thank you</h1><p>We’ll send your invitation by email.</p>${back}` });
 files["removed.html"] = plain({ scene, title: "You’re off the list", body: `<h1>You’re off the list</h1><p>If that address was on it, we’ve deleted it and everything that came with it.</p>${back}` });
 files["sent.html"] = plain({ scene, title: "We’ve got your message", body: `<h1>We’ve got your message</h1><p>We’ll write back to the email address you gave us.</p>${back}` });

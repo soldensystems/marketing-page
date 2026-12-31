@@ -40,7 +40,7 @@ test("the page arrives finished, fills in its own address, and stays out of sear
   assert.match(r.headers.get("content-security-policy"), /script-src 'self'/);
 });
 test("the pages this address had before, and www, lead to the page", async () => {
-  for (const p of ["/how-it-works", "/security/", "/terms.html", "/product"]) {
+  for (const p of ["/how-it-works", "/security/", "/careers.html", "/product"]) {
     const r = await fetch(base + p, { redirect: "manual" });
     assert.deepEqual([p, r.status, r.headers.get("location")], [p, 302, "/"]);
   }
@@ -80,7 +80,7 @@ test("no two things on a page share a name, so every link lands", async () => {
 });
 test("every file the pages ask for exists", async () => {
   const css = (await readdir("dist")).filter((f) => f.endsWith(".css")), sheets = (await Promise.all(css.map(async (f) => (await fetch(base + "/" + f)).text()))).join("");
-  const html = (await Promise.all(["/", "/about", "/privacy", "/thanks", "/nope"].map(async (p) => (await fetch(base + p)).text()))).join("");
+  const html = (await Promise.all(["/", "/about", "/privacy", "/terms", "/thanks", "/nope"].map(async (p) => (await fetch(base + p)).text()))).join("");
   assert.equal((await fetch(base + "/favicon.ico")).headers.get("content-type"), "image/x-icon");
   const asked = new Set([...html.matchAll(/(?:href|src|srcset)="(\/[^"#]*)/g), ...sheets.matchAll(/url\("?(\/[^")]+)/g)].map((m) => m[1]));
   assert.ok(asked.size > 20);
@@ -256,7 +256,7 @@ test("the mail company gets the key, our addresses and nothing it repeats back i
 });
 
 test("every page offers an icon in a format search engines take, not only an SVG", async () => { // Google keeps the last one it could read, and others show Google's copy
-  for (const p of ["/", "/about", "/developers", "/privacy"]) {
+  for (const p of ["/", "/about", "/developers", "/privacy", "/terms"]) {
     const html = await (await fetch(base + p)).text();
     for (const [href, type, first] of [["/favicon.ico", "image/x-icon", [0, 0, 1, 0]], ["/icon-192.png", "image/png", [0x89, 0x50, 0x4e, 0x47]]]) {
       assert.match(html, new RegExp(`<link rel="icon" href="${href}"`), `${p} ${href}`);

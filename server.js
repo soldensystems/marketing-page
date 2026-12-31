@@ -28,7 +28,7 @@ const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegra
 const HOUR = 36e5;
 
 // The pages this address had before. People still arrive at them from searches and old links.
-const BEFORE = new Set(["/how-it-works", "/terms", "/request-demo", "/security", "/careers", "/product"]);
+const BEFORE = new Set(["/how-it-works", "/request-demo", "/security", "/careers", "/product"]);
 
 export async function createSite({ dataDir, listKey = "", siteUrl = "", open = false, proxied = false, sendMail = null }) {
   const signups = await openSignups(dataDir);
