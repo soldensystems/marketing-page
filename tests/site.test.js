@@ -33,7 +33,7 @@ test("the page arrives finished, fills in its own address, and stays out of sear
   const r = await fetch(base + "/"), html = await r.text();
   assert.equal(r.status, 200);
   assert.match(html, /<h1[^>]*>Financial services for AI agents</);
-  for (const said of [/rules set by its owner/, /It can prove who it is/, /Agree what done means before any money moves/, /Solden is a financial technology company, not a bank/]) assert.match(html, said);
+  for (const said of [/rules set by its owner/, /It can prove who it is/, /Agree what done means before any money moves/, /not a bank\. Licensed banks and payment companies hold your money/]) assert.match(html, said);
   assert.match(html, /https:\/\/example\.test\/og\.png/);
   assert.doesNotMatch(html, /__SITE__|\{\{|googleapis|undefined|onsubmit|href="#"/);
   assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow");
