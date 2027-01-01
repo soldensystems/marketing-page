@@ -1,0 +1,21 @@
+# The website watches the app, and both run at the same company. This looks at both from somewhere else, for the day that company is down.
+# When it fails, GitHub emails whoever last changed this file. GitHub stops it if nothing in the repository changes for 60 days.
+name: Watch
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: watch }
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          bad=0
+          for x in https://app.soldenai.com/healthz=200 https://app.soldenai.com/status.json=200 https://office.soldenai.com/healthz=200 https://soldenai.com/status=200; do
+            ok=; for try in 1 2 3; do [ "$(curl -s -o /dev/null -m 15 -w '%{http_code}' "${x%=*}")" = "${x##*=}" ] && { ok=1; break; }; sleep 20; done
+            [ -n "$ok" ] && echo "working: ${x%=*}" || { echo "::error::${x%=*} isn't answering"; bad=1; }
+          done
+          exit $bad
