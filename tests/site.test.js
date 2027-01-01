@@ -267,3 +267,11 @@ test("every page offers an icon in a format search engines take, not only an SVG
     }
   }
 });
+
+test("the icon is still at the addresses search engines saved from the site before", async () => {
+  for (const f of ["apple-touch-icon.png", "favicon-32x32.png", "favicon-16x16.png"]) {
+    const r = await fetch(base + "/assets/" + f);
+    assert.equal(r.status, 200, f);
+    assert.equal(r.headers.get("content-type"), "image/png", f);
+  }
+});
