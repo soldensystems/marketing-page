@@ -10,7 +10,7 @@ import { openSignups } from "../signups.js";
 
 let dir, site, base;
 const start = async (more = {}) => {
-  const s = await createSite({ dataDir: dir, listKey: "open sesame", siteUrl: "https://example.test", ...more });
+  const s = await createSite({ dataDir: dir, listKey: "open sesame", siteUrl: "https://example.test", app: "http://127.0.0.1:9", ...more });
   await new Promise((r) => s.server.listen(0, "127.0.0.1", r));
   return s;
 };

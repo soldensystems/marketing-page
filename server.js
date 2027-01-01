@@ -4,7 +4,8 @@
 //   LIST_KEY                               the password for /list (no key, no list)
 //   SITE_URL / RAILWAY_PUBLIC_DOMAIN       the site's own address, for link previews
 //   SITE_PUBLIC=1                          let search engines list the site
-//   RESEND_API_KEY, MAIL_FROM, MAIL_TO     email us about each sign-up (all three, or no emails)
+//   RESEND_API_KEY, MAIL_FROM, MAIL_TO     email us about each sign-up, and when the app stops answering (all three, or no emails)
+//   APP_URL                                the app that /status looks at; the live one unless it says so
 
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -13,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { createList } from "./list.js";
 import { createMail, resend } from "./mail.js";
 import { openSignups, tidyEmail } from "./signups.js";
+import { openStatus } from "./status.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "dist");
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
@@ -30,11 +32,12 @@ const HOUR = 36e5;
 // The pages this address had before. People still arrive at them from searches and old links.
 const BEFORE = new Set(["/how-it-works", "/request-demo", "/security", "/careers", "/product"]);
 
-export async function createSite({ dataDir, listKey = "", siteUrl = "", open = false, proxied = false, sendMail = null }) {
+export async function createSite({ dataDir, listKey = "", siteUrl = "", open = false, proxied = false, sendMail = null, app = "" }) {
   const signups = await openSignups(dataDir);
   const mail = sendMail && createMail({ signups, send: sendMail, siteUrl });
   const www = siteUrl.startsWith("https://") ? "www." + new URL(siteUrl).host : "";
-  const [index, about, developers] = await Promise.all(["index.html", "about.html", "developers.html"].map(async (f) => (await readFile(path.join(root, f), "utf8")).replaceAll("__SITE__", siteUrl)));
+  const standing = app && (await openStatus({ dataDir, app, tell: sendMail }));
+  const [index, about, developers, status] = await Promise.all(["index.html", "about.html", "developers.html", "status.html"].map(async (f) => (await readFile(path.join(root, f), "utf8")).replaceAll("__SITE__", siteUrl)));
 
   const hits = new Map();
   function limited(name, most) {
@@ -133,8 +136,9 @@ export async function createSite({ dataDir, listKey = "", siteUrl = "", open = f
       if (req.method === "GET" && !BOT.test(req.headers["user-agent"] || "bot") && !list?.allowed(req)) signups.visit();
       return send(200, index, TYPES[".html"], { "Cache-Control": "no-cache" });
     }
-    const [, page, extra] = url.pathname.match(/^\/(about|developers)(\.html|\/)?$/) || [];
+    const [, page, extra] = url.pathname.match(/^\/(about|developers|status)(\.html|\/)?$/) || [];
     if (extra) return send(302, "", null, { Location: `/${page}`, "Cache-Control": "no-store" });
+    if (page === "status") return standing ? send(200, standing.fill(status), TYPES[".html"], { "Cache-Control": "no-cache" }) : file("404.html", 404);
     if (page) return send(200, page === "about" ? about : developers, TYPES[".html"], { "Cache-Control": "no-cache" });
     let name;
     try {
@@ -159,8 +163,10 @@ export async function createSite({ dataDir, listKey = "", siteUrl = "", open = f
     mail?.tick().catch((e) => console.error("couldn't email about the list, will try again:", e.message));
   }, 20000);
   beat.unref();
-  server.on("close", () => clearInterval(beat));
-  return { server, signups, mail };
+  const watch = standing && setInterval(() => standing.tick().catch((e) => console.error("couldn't keep how the app is:", e.message)), 60000);
+  watch && watch.unref();
+  server.on("close", () => { clearInterval(beat); clearInterval(watch); });
+  return { server, signups, mail, standing };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -173,7 +179,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const siteUrl = env.SITE_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${port}`);
   const { RESEND_API_KEY: key, MAIL_FROM: from, MAIL_TO: to } = env, sendMail = key && from && to ? resend({ key, from, to }) : null;
   if (!sendMail) console.log("Nobody is emailed about sign-ups: RESEND_API_KEY, MAIL_FROM and MAIL_TO aren't all set.");
-  const { server, signups } = await createSite({ dataDir, listKey: env.LIST_KEY, siteUrl, open: env.SITE_PUBLIC === "1", proxied: Boolean(env.RAILWAY_ENVIRONMENT), sendMail });
+  const app = env.APP_URL || (siteUrl.startsWith("https://") ? "https://app.soldenai.com" : "");
+  const { server, signups, standing } = await createSite({ dataDir, listKey: env.LIST_KEY, siteUrl, open: env.SITE_PUBLIC === "1", proxied: Boolean(env.RAILWAY_ENVIRONMENT), sendMail, app });
   server.listen(port, () => console.log(`Solden on ${siteUrl}`));
+  if (standing) standing.tick().catch((e) => console.error("couldn't keep how the app is:", e.message));
   for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => signups.flush().finally(() => process.exit(0)));
 }
