@@ -1,4 +1,4 @@
-// npm run build: site/ → dist/. Three finished pages, one stylesheet, one script, and the small pages.
+// npm run build: site/ → dist/. The finished pages, one stylesheet, one script, and the small pages.
 // Everything is served from our own address: no outside fonts, pictures or scripts.
 
 import { build as bundle, transform } from "esbuild";
@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { brotliCompress, gzip } from "node:zlib";
 import { plain } from "./src/shell.mjs";
+
+const PAGES = ["index.html", "about.html", "developers.html", "status.html", "help.html", "contact.html"];
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(root, ...p), text = (...p) => readFile(at(...p), "utf8");
@@ -38,7 +40,15 @@ const css = await small(point(siteCss)), plainCss = await small(point(siteCss + 
 const script = (await bundle({ entryPoints: [at("site/site.js")], bundle: true, minify: true, format: "iife", target: ["es2021", "safari15"], write: false })).outputFiles[0].text;
 const cssName = `site.${hash(css)}.css`, jsName = `site.${hash(script)}.js`;
 const files = { [cssName]: css, [jsName]: script, "plain.css": plainCss };
-for (const page of ["index.html", "about.html", "developers.html", "status.html"]) files[page] = point(await text("site", page)).replace('href="site.css"', `href="/${cssName}"`).replace('src="site.js"', `src="/${jsName}"`);
+// The pages that aren't the way in share one menu and one foot: the status page's.
+const shared = await text("site/status.html"), part = (tag) => shared.match(new RegExp(`<${tag} id=[^]*</${tag}>`))[0];
+for (const page of PAGES) files[page] = point((await text("site", page)).replace("<!--header-->", part("header")).replace("<!--footer-->", part("footer"))).replace('href="site.css"', `href="/${cssName}"`).replace('src="site.js"', `src="/${jsName}"`);
+
+
+// What search engines, AIs and security researchers look for. The server fills in the address.
+files["sitemap.xml"] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", "/about", "/developers", "/help", "/contact", "/status", "/privacy", "/terms"].map((p) => `<url><loc>__SITE__${p}</loc></url>\n`).join("")}</urlset>\n`;
+files["llms.txt"] = await text("pages/llms.txt");
+files["security.txt"] = `Contact: mailto:hello@soldenai.com\nContact: __SITE__/contact\nExpires: ${new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10)}T00:00:00Z\nPreferred-Languages: en\nCanonical: __SITE__/.well-known/security.txt\n`;
 
 const back = `<p><a class="btn" href="/">Back to the page</a></p>`, scene = true;
 files["privacy.html"] = plain({ title: "Privacy at Solden", body: await text("pages/privacy.html") });

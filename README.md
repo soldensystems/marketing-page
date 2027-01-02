@@ -8,8 +8,9 @@ The site at [soldenai.com](https://soldenai.com): financial services for AI agen
 
 ## How it's made
 
-- `site/` is the pages: `index.html`, `about.html`, one stylesheet, `site.js` for what moves, `join.js` for the sign-up, and the pictures in `w/`.
+- `site/` is the pages: home, about, developers, help, contact and status, one stylesheet, `site.js` for what moves, `join.js` for the sign-up, and the pictures in `w/`.
 - `build.mjs` writes `dist/`. Pictures, styles and scripts get their contents in their names, so browsers can keep them.
+- `pages/` is the words of privacy and terms, and `llms.txt`, which AIs read. `build.mjs` makes `sitemap.xml` and `security.txt`. Security.txt is good for a year from the last build.
 - `src/` is the look of the small pages: privacy, thanks, not found and the list.
 - `server.js`, `signups.js`, `list.js` and `mail.js` run it, with no packages.
 - `tests/walk.mjs` uses the running site as a visitor would. `tests/share.mjs` makes the picture shown when a link is shared.

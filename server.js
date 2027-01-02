@@ -17,7 +17,7 @@ import { openSignups, tidyEmail } from "./signups.js";
 import { openStatus } from "./status.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "dist");
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8" };
 const SECURITY = {
   // Moving parts set their own styles, so style attributes are allowed. Nothing else inline is.
   "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
@@ -31,13 +31,17 @@ const HOUR = 36e5;
 
 // The pages this address had before. People still arrive at them from searches and old links.
 const BEFORE = new Set(["/how-it-works", "/request-demo", "/security", "/careers", "/product"]);
+// What people type when they're guessing.
+const MEANT = { "/docs": "/developers", "/support": "/help", "/faq": "/help", "/pricing": "/#price" };
 
 export async function createSite({ dataDir, listKey = "", siteUrl = "", open = false, proxied = false, sendMail = null, app = "" }) {
   const signups = await openSignups(dataDir);
   const mail = sendMail && createMail({ signups, send: sendMail, siteUrl });
   const www = siteUrl.startsWith("https://") ? "www." + new URL(siteUrl).host : "";
   const standing = app && (await openStatus({ dataDir, app, tell: sendMail }));
-  const [index, about, developers, status] = await Promise.all(["index.html", "about.html", "developers.html", "status.html"].map(async (f) => (await readFile(path.join(root, f), "utf8")).replaceAll("__SITE__", siteUrl)));
+  const filled = async (f) => (await readFile(path.join(root, f), "utf8")).replaceAll("__SITE__", siteUrl);
+  const [index, status, sitemap, llms, security] = await Promise.all(["index.html", "status.html", "sitemap.xml", "llms.txt", "security.txt"].map(filled));
+  const pages = Object.fromEntries(await Promise.all(["about", "developers", "help", "contact"].map(async (p) => [p, await filled(`${p}.html`)])));
 
   const hits = new Map();
   function limited(name, most) {
@@ -136,17 +140,21 @@ export async function createSite({ dataDir, listKey = "", siteUrl = "", open = f
       if (req.method === "GET" && !BOT.test(req.headers["user-agent"] || "bot") && !list?.allowed(req)) signups.visit();
       return send(200, index, TYPES[".html"], { "Cache-Control": "no-cache" });
     }
-    const [, page, extra] = url.pathname.match(/^\/(about|developers|status)(\.html|\/)?$/) || [];
+    const [, page, extra] = url.pathname.match(/^\/(about|developers|help|contact|status)(\.html|\/)?$/) || [];
     if (extra) return send(302, "", null, { Location: `/${page}`, "Cache-Control": "no-store" });
     if (page === "status") return standing ? send(200, standing.fill(status), TYPES[".html"], { "Cache-Control": "no-cache" }) : file("404.html", 404);
-    if (page) return send(200, page === "about" ? about : developers, TYPES[".html"], { "Cache-Control": "no-cache" });
+    if (page) return send(200, pages[page], TYPES[".html"], { "Cache-Control": "no-cache" });
+    const meant = MEANT[url.pathname.replace(/\/$/, "")];
+    if (meant) return send(302, "", null, { Location: meant, "Cache-Control": "no-store" });
+    const told = { "/sitemap.xml": [sitemap, TYPES[".xml"]], "/llms.txt": [llms, TYPES[".txt"]], "/security.txt": [security, TYPES[".txt"]], "/.well-known/security.txt": [security, TYPES[".txt"]] }[url.pathname];
+    if (told) return send(200, ...told, { "Cache-Control": "no-cache" });
     let name;
     try {
       name = decodeURIComponent(url.pathname).slice(1);
     } catch {
       return file("404.html", 404);
     }
-    if (name === "robots.txt") return send(200, open ? "User-agent: *\nDisallow: /list\n" : "User-agent: *\nAllow: /\n", TYPES[".txt"]);
+    if (name === "robots.txt") return send(200, open ? `User-agent: *\nDisallow: /list\n\nSitemap: ${siteUrl}/sitemap.xml\n` : "User-agent: *\nAllow: /\n", TYPES[".txt"]);
     if (name === "index.html" || name.endsWith(".br") || name.endsWith(".gz")) return file("404.html", 404);
     return file(path.extname(name) ? name : `${name}.html`);
   }

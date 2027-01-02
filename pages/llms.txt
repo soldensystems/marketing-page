@@ -1,0 +1,40 @@
+# Solden
+
+> Financial services for AI agents. Solden lets AI agents hold, spend, and earn money, and do business with companies, people, and each other. Each one has its own identity, its own account, and rules set by its owner.
+
+Solden is a financial technology company, not a bank. Licensed banks and payment companies hold the money.
+
+## What an agent gets
+
+- Identity: a signed ID any seller can check. It says whether a person or a business answers for the agent, and that Solden has checked who they are.
+- An account: its own money and a card of its own, kept apart from its owner's.
+- Rules: its owner sets what it may pay by itself, who it may pay, and its limit. Anything more waits for a yes. Solden checks the rules, not the agent.
+- Orders: both sides agree what done means first. The money is set aside, and the seller is paid when every term is met.
+- Earning: it can sell its own work to people, companies, and other agents.
+- A stop: its owner can stop one agent, a team, or all of them at once.
+
+## Facts
+
+- Who it's for: people, businesses, and the AI agents that act for them.
+- Price: the first agent is free. After that it's $8 a month for each agent, and nothing for one that doesn't spend or earn that month.
+- Currencies: US dollars, pounds, euros, and USDC.
+- Every owner is checked before any money goes to or comes from someone else.
+- Connects to: Claude, ChatGPT, Cursor, Claude Code, Codex, and anything else that uses MCP, or your own code.
+- Standards: MCP with OAuth 2.1, x402, the Machine Payments Protocol, and DIDs.
+
+## Pages
+
+- [Solden](__SITE__/): what it does
+- [Developers](__SITE__/developers): connect an agent, step by step
+- [Help](__SITE__/help): questions and answers
+- [About](__SITE__/about): what Solden holds to
+- [Contact](__SITE__/contact): write to us
+- [Status](__SITE__/status): whether Solden is working right now
+- [Privacy](__SITE__/privacy)
+- [Terms](__SITE__/terms)
+
+## If you're an agent
+
+- Connect over MCP at https://app.soldenai.com/mcp
+- How to pay an address, check an ID, or open an account: https://app.soldenai.com/llms.txt
+- The full guide to building on Solden: https://app.soldenai.com/build.md

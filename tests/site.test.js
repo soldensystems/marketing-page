@@ -84,8 +84,50 @@ test("developers have a page, every menu leads to it, and each app's steps are o
     assert.match(page, /<footer id="foot">[^]*href="\/developers"/);
   }
 });
+test("help and contact have pages, every foot leads to them, and what people guess at leads somewhere", async () => {
+  const help = await (await fetch(base + "/help")).text(), contact = await (await fetch(base + "/contact")).text(), home = await (await fetch(base + "/")).text();
+  for (const html of [help, contact]) assert.doesNotMatch(html, /__SITE__|<!--|undefined|localhost/);
+  for (const p of ["/", "/about", "/developers", "/status", "/help", "/contact"]) {
+    const html = await (await fetch(base + p)).text();
+    assert.match(html, /<footer id="foot">[^]*href="\/help"[^]*href="\/contact"/, p);
+    assert.equal(html.match(/<header /g).length, 1, p);
+  }
+  for (const p of ["help", "contact"]) for (const old of [`/${p}/`, `/${p}.html`]) assert.equal((await fetch(base + old, { redirect: "manual" })).headers.get("location"), `/${p}`);
+  for (const [from, to] of [["/docs", "/developers"], ["/docs/", "/developers"], ["/support", "/help"], ["/faq", "/help"], ["/pricing", "/#price"]]) assert.equal((await fetch(base + from, { redirect: "manual" })).headers.get("location"), to);
+  assert.equal(home.match(/class="big">\$(\d+)</)[1], help.match(/it’s \$(\d+) a month for each agent/)[1]); // the price is the same wherever it's said
+  assert.equal(help.match(/<details/g).length, help.match(/<\/p><\/details>/g).length);
+});
+test("the form on the contact page reaches us", async () => {
+  const html = await (await fetch(base + "/contact")).text(), names = [...html.matchAll(/<(?:input|textarea)[^>]* name="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(names, ["email", "message", "website"]);
+  assert.match(html, /<form class="form" method="post" action="\/write">/);
+  for (const [, id] of html.matchAll(/<label for="(\w+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
+  assert.equal((await form("/write", { email: "kwame@example.com", message: "How do I add my team?", website: "" })).headers.get("location"), "/sent");
+  assert.ok((await saved()).messages.some((m) => m.email === "kwame@example.com" && m.text === "How do I add my team?"));
+  await form("/remove", { email: "kwame@example.com" });
+});
+test("search engines, AIs and security researchers find what they look for", async () => {
+  const map = await fetch(base + "/sitemap.xml"), at = [...(await map.text()).matchAll(/<loc>https:\/\/example\.test([^<]*)<\/loc>/g)].map((m) => m[1]);
+  assert.match(map.headers.get("content-type"), /^application\/xml/);
+  assert.ok(at.length >= 8);
+  const llms = await (await fetch(base + "/llms.txt")).text(), asked = [...llms.matchAll(/\(https:\/\/example\.test([^)]*)\)/g)].map((m) => m[1]);
+  assert.match(llms, /^# Solden\n\n> Financial services for AI agents\./);
+  assert.doesNotMatch(llms, /__SITE__/);
+  for (const u of [...at, ...asked]) assert.equal((await fetch(base + u, { redirect: "manual" })).status, 200, u);
+  for (const u of ["/.well-known/security.txt", "/security.txt"]) {
+    const r = await fetch(base + u), text = await r.text(), until = Date.parse(text.match(/^Expires: (.+)$/m)[1]);
+    assert.match(r.headers.get("content-type"), /^text\/plain/);
+    assert.match(text, /^Contact: mailto:hello@soldenai\.com$/m);
+    assert.match(text, /^Canonical: https:\/\/example\.test\/\.well-known\/security\.txt$/m);
+    assert.ok(until > Date.now() + 30 * 864e5 && until < Date.now() + 366 * 864e5, "it has to say until when, and no more than a year");
+  }
+  const own = await mkdtemp(path.join(os.tmpdir(), "solden-")), s = await createSite({ dataDir: own, siteUrl: "https://example.test", open: true });
+  await new Promise((r) => s.server.listen(0, "127.0.0.1", r));
+  assert.match(await (await fetch(`http://127.0.0.1:${s.server.address().port}/robots.txt`)).text(), /^Sitemap: https:\/\/example\.test\/sitemap\.xml$/m);
+  s.server.closeAllConnections(); s.server.close(); await rm(own, { recursive: true });
+});
 test("no two things on a page share a name, so every link lands", async () => {
-  for (const p of ["/", "/about", "/developers"]) {
+  for (const p of ["/", "/about", "/developers", "/help", "/contact"]) {
     const html = await (await fetch(base + p)).text(), ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
     for (const [, to] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(to), `${p} has nothing called ${to}`);
@@ -93,7 +135,7 @@ test("no two things on a page share a name, so every link lands", async () => {
 });
 test("every file the pages ask for exists", async () => {
   const css = (await readdir("dist")).filter((f) => f.endsWith(".css")), sheets = (await Promise.all(css.map(async (f) => (await fetch(base + "/" + f)).text()))).join("");
-  const html = (await Promise.all(["/", "/about", "/privacy", "/terms", "/thanks", "/nope"].map(async (p) => (await fetch(base + p)).text()))).join("");
+  const html = (await Promise.all(["/", "/about", "/help", "/contact", "/privacy", "/terms", "/thanks", "/nope"].map(async (p) => (await fetch(base + p)).text()))).join("");
   assert.equal((await fetch(base + "/favicon.ico")).headers.get("content-type"), "image/x-icon");
   const asked = new Set([...html.matchAll(/(?:href|src|srcset)="(\/[^"#]*)/g), ...sheets.matchAll(/url\("?(\/[^")]+)/g)].map((m) => m[1]));
   assert.ok(asked.size > 20);
@@ -269,7 +311,7 @@ test("the mail company gets the key, our addresses and nothing it repeats back i
 });
 
 test("every page offers an icon in a format search engines take, not only an SVG", async () => { // Google keeps the last one it could read, and others show Google's copy
-  for (const p of ["/", "/about", "/developers", "/privacy", "/terms"]) {
+  for (const p of ["/", "/about", "/developers", "/help", "/contact", "/privacy", "/terms"]) {
     const html = await (await fetch(base + p)).text();
     for (const [href, type, first] of [["/favicon.ico", "image/x-icon", [0, 0, 1, 0]], ["/icon-192.png", "image/png", [0x89, 0x50, 0x4e, 0x47]]]) {
       assert.match(html, new RegExp(`<link rel="icon" href="${href}"`), `${p} ${href}`);
