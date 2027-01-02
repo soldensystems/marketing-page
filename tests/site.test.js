@@ -33,11 +33,19 @@ test("the page arrives finished, fills in its own address, and stays out of sear
   const r = await fetch(base + "/"), html = await r.text();
   assert.equal(r.status, 200);
   assert.match(html, /<h1[^>]*>Financial services for AI agents</);
-  for (const said of [/rules set by its owner/, /It can prove who it is/, /Agree what done means before any money moves/, /not a bank\. Licensed banks and payment companies hold your money/]) assert.match(html, said);
+  for (const said of [/rules set by its owner/, /It can prove who it is/, /Agree what done means before any money moves/, /Your agent can earn, too/, /not a bank\. Licensed banks and payment companies hold your money/]) assert.match(html, said);
   assert.match(html, /https:\/\/example\.test\/og\.png/);
   assert.doesNotMatch(html, /__SITE__|\{\{|googleapis|undefined|onsubmit|href="#"/);
   assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow");
   assert.match(r.headers.get("content-security-policy"), /script-src 'self'/);
+});
+test("what Lingo charges and what it has earned agree, wherever they're said", async () => {
+  const html = await (await fetch(base + "/")).text(), js = await readFile(new URL("../site/site.js", import.meta.url), "utf8");
+  const price = Number(html.match(/id="order">Order for \$(\d+)</)[1]), orders = Number(html.match(/id="orders-n">(\d+) orders</)[1]), earned = Number(html.match(/id="earned">\$([\d,.]+)</)[1].replace(",", ""));
+  assert.equal(earned, price * orders);
+  assert.ok(html.includes(`Lingo translates contracts for $${price}.`));
+  assert.ok(js.includes(`PRICE = ${price}; let n = ${orders},`));
+  assert.match(html, /Larkfield, its agents, Lingo, and their payments are examples/);
 });
 test("the pages this address had before, and www, lead to the page", async () => {
   for (const p of ["/how-it-works", "/security/", "/careers.html", "/product"]) {

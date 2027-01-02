@@ -57,6 +57,18 @@ new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { 
 const reply = $("#reply"), TOLD = { waiting: "Waiting for Larkfield.", done: "Larkfield said yes. It’s paid.", declined: "Larkfield said no." };
 const tell = (state) => { if (!reply) return; const i = (t) => Object.assign(document.createElement("i"), { textContent: `"${t}"` }); reply.replaceChildren("{ state: ", i(state), ",\n  what_happened:\n    ", i(TOLD[state]), " }"); };
 const gate = $("#payments"); if (gate) { const box = $(".ask"), said = (yes) => { box.classList.add("said"); gate.classList.toggle("open", yes); $(".done span").textContent = yes ? "Approved by you, and paid" : "Declined. Nothing was paid"; tell(yes ? "done" : "declined"); }; $("#yes").onclick = () => said(true); $("#no").onclick = () => said(false); $("#again").onclick = () => { box.classList.remove("said"); gate.classList.remove("open"); tell("waiting"); $("#yes").focus(); }; }
+// You order from an agent: the money is set aside, the work is put on the counter, and then it's paid.
+const shop = $("#sales"); if (shop) {
+  const box = $(".sells"), says = $(".done span", box), again = $("#another"), sum = $("#earned"), many = $("#orders-n"), PRICE = 24; let n = 47, runs = 0;
+  const money = (x) => `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, wait = (ms) => new Promise((f) => setTimeout(f, still ? 0 : ms));
+  const order = async () => {
+    const run = ++runs; box.classList.add("on"); shop.classList.remove("served"); again.hidden = true;
+    for (const [text, ms] of [["$24 set aside", 1500], ["The work is in", 1400], ["Every term met", 1200]]) { says.textContent = text; if (text === "The work is in") shop.classList.add("served"); await wait(ms); if (run !== runs) return; }
+    const from = n++ * PRICE, t0 = performance.now(); says.textContent = "Lingo is paid $24"; many.textContent = `${n} orders`; again.hidden = false;
+    const count = (t) => { const k = still ? 1 : clamp((t - t0) / 700); sum.textContent = money(from + Math.round(PRICE * ease(k))); if (k < 1) requestAnimationFrame(count); }; count(t0);
+  };
+  $("#order").onclick = order; again.onclick = order;
+}
 const tower = $("#controls"); if (tower) $("#stop").onclick = (e) => { const off = tower.classList.toggle("off"); e.target.textContent = off ? "Start again" : "Stop all"; e.target.setAttribute("aria-pressed", off); $(".state").textContent = off ? "Every agent is stopped. Nothing can leave." : ""; };
 // An ID is good for ten minutes, and then a new one is signed. It only counts while you can see it.
 const left = $("#left"); if (left && !still) { let t = 600, tick; new IntersectionObserver(([e]) => { clearInterval(tick); if (e.isIntersecting) tick = setInterval(() => { t = t > 1 ? t - 1 : 600; left.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; }, 1000); }).observe(left); }
