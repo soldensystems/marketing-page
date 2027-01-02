@@ -47,6 +47,11 @@ test("what Lingo charges and what it has earned agree, wherever they're said", a
   assert.ok(js.includes(`PRICE = ${price}; let n = ${orders},`));
   assert.match(html, /Larkfield, its agents, Lingo, and their payments are examples/);
 });
+test("every line that was agreed has a box of its own to check", async () => {
+  const html = await (await fetch(base + "/")).text(), list = html.match(/<ul class="terms">.*?<\/ul>/s)[0];
+  assert.equal(list.match(/<li>/g).length, 3);
+  assert.equal(list.match(/<li><svg[^>]*aria-hidden="true"><rect class="box"/g).length, 3);
+});
 test("the pages this address had before, and www, lead to the page", async () => {
   for (const p of ["/how-it-works", "/security/", "/careers.html", "/product"]) {
     const r = await fetch(base + p, { redirect: "manual" });
